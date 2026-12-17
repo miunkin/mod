@@ -99,11 +99,18 @@ public final class ClientSetup {
             e.registerItem(new IClientItemExtensions() {
                @Override
                public ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
-                  if (entity instanceof Player p && !p.onGround() && MountainEvents.onWall(p)) {
-                     return ArmPose.THROW_SPEAR;
+                  if (entity instanceof Player p && ClimbAnim.climbing(p)) {
+                     return ClimbPose.CLIMB.getValue();
                   }
 
                   return null;
+               }
+
+               @Override
+               public boolean applyForgeHandTransform(
+                  PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack, float partialTick, float equip, float swing
+               ) {
+                  return ClimbAnim.poseHand(pose, player, arm, player.getMainHandItem() == stack, equip);
                }
             }, ModItems.ICE_AXE.get());
          }

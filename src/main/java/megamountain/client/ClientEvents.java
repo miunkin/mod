@@ -2,6 +2,7 @@ package megamountain.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import megamountain.ClientState;
+import megamountain.Climbing;
 import megamountain.ModBlocks;
 import megamountain.ModItems;
 import megamountain.ModSounds;
@@ -9,6 +10,7 @@ import megamountain.MountainEvents;
 import megamountain.Weather;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -177,58 +179,57 @@ public class ClientEvents {
    }
 
    private void climbing(ClientLevel level, LocalPlayer player) {
-      int beat = player.tickCount % 7;
-      if ((beat == 0 || beat == 3)
-         && !player.onGround()
-         && !player.isShiftKeyDown()
-         && !ClientState.exhausted
-         && player.horizontalCollision
-         && !MountainEvents.onRope(player)
-         && MountainEvents.onWall(player)) {
-         boolean two = MountainEvents.twoAxes(player);
-         if (two || !MountainEvents.onIce(player)) {
+      int mode = ClientState.climbMode;
+      int beat = player.tickCount % Climbing.STROKE;
+      if ((beat == 0 || beat == 3) && (mode == Climbing.UP || mode == Climbing.MANTLE || mode == Climbing.DOWN)) {
+         Direction dir = Climbing.wall(player);
+         if (dir != null) {
+            boolean two = MountainEvents.twoAxes(player);
             boolean crampons = player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.CRAMPON_BOOTS.get());
-            if (beat == 3 && two) {
-               player.swing(InteractionHand.OFF_HAND);
-            }
-
-            if (beat != 3 || crampons) {
-               boolean main = player.getMainHandItem().is(ModItems.ICE_AXE.get());
-               if (beat == 0) {
-                  player.swing(main ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+            // Beat 0 is the main axe; on beat 3 the second axe bites, or else a cramponed boot kicks in.
+            boolean axe = beat == 0 || two;
+            if (axe || crampons) {
+               double height = axe ? 1.9 : 0.2;
+               BlockPos wall = BlockPos.containing(
+                  player.getX() + (double)dir.getStepX() * 0.55, player.getY() + height, player.getZ() + (double)dir.getStepZ() * 0.55
+               );
+               BlockState state = level.getBlockState(wall);
+               if (state.getCollisionShape(level, wall).isEmpty()) {
+                  wall = wall.below();
+                  state = level.getBlockState(wall);
                }
 
-               for (Direction dir : Plane.HORIZONTAL) {
-                  double height = beat == 0 ? 1.5 : 0.2;
-                  BlockPos wall = BlockPos.containing(
-                     player.getX() + (double)dir.getStepX() * 0.55, player.getY() + height, player.getZ() + (double)dir.getStepZ() * 0.55
-                  );
-                  BlockState state = level.getBlockState(wall);
-                  if (!state.isAir() && !state.getCollisionShape(level, wall).isEmpty()) {
-                     double x = player.getX() + (double)dir.getStepX() * 0.36;
-                     double y = player.getY() + height + 0.2;
-                     double z = player.getZ() + (double)dir.getStepZ() * 0.36;
+               if (!state.isAir() && !state.getCollisionShape(level, wall).isEmpty()) {
+                  double x = player.getX() + (double)dir.getStepX() * 0.36;
+                  double y = player.getY() + height;
+                  double z = player.getZ() + (double)dir.getStepZ() * 0.36;
 
-                     for (int i = 0; i < (beat == 0 ? 7 : 5); i++) {
-                        level.addParticle(
-                           new BlockParticleOption(ParticleTypes.BLOCK, state),
-                           x + (level.random.nextDouble() - 0.5) * 0.3,
-                           y,
-                           z + (level.random.nextDouble() - 0.5) * 0.3,
-                           (double)(-dir.getStepX()) * 0.08,
-                           0.05,
-                           (double)(-dir.getStepZ()) * 0.08
-                        );
-                     }
+                  for (int i = 0; i < (axe ? 8 : 5); i++) {
+                     level.addParticle(
+                        new BlockParticleOption(ParticleTypes.BLOCK, state),
+                        x + (level.random.nextDouble() - 0.5) * 0.3,
+                        y + (level.random.nextDouble() - 0.5) * 0.2,
+                        z + (level.random.nextDouble() - 0.5) * 0.3,
+                        (double)(-dir.getStepX()) * 0.08,
+                        0.05,
+                        (double)(-dir.getStepZ()) * 0.08
+                     );
+                  }
 
-                     if (beat == 0) {
-                        level.playLocalSound(x, y, z, ModSounds.AXE_STRIKE.get(), SoundSource.PLAYERS, 0.8F, 0.9F + level.random.nextFloat() * 0.2F, false);
-                     } else {
-                        level.playLocalSound(x, y, z, ModSounds.CRAMPON_KICK.get(), SoundSource.PLAYERS, 0.7F, 0.9F + level.random.nextFloat() * 0.2F, false);
-                        kick = 1.0F;
-                     }
+                  if (axe) {
+                     level.playLocalSound(
+                        x, y, z, ModSounds.AXE_STRIKE.get(), SoundSource.PLAYERS, beat == 0 ? 0.8F : 0.65F, 0.9F + level.random.nextFloat() * 0.2F, false
+                     );
+                  }
 
-                     return;
+                  if (beat == 3 && crampons) {
+                     level.playLocalSound(
+                        x, player.getY() + 0.2, z, ModSounds.CRAMPON_KICK.get(), SoundSource.PLAYERS, 0.7F, 0.9F + level.random.nextFloat() * 0.2F, false
+                     );
+                  }
+
+                  if (beat == 3) {
+                     kick = 1.0F;
                   }
                }
             }
@@ -238,7 +239,8 @@ public class ClientEvents {
 
    private void legs(ClientLevel level) {
       for (AbstractClientPlayer p : level.players()) {
-         if (!p.onGround() && Math.abs(p.getY() - p.yo) > 0.01 && p.getY() - p.yo > -0.3 && (MountainEvents.onWall(p) || MountainEvents.onRope(p))) {
+         ClimbAnim.body(p);
+         if (!p.onGround() && Math.abs(p.getY() - p.yo) > 0.01 && p.getY() - p.yo > -0.3 && MountainEvents.onRope(p)) {
             p.walkAnimation.update(1.0F, 0.5F);
          }
       }
@@ -303,6 +305,7 @@ public class ClientEvents {
             event.setRoll(event.getRoll() + Mth.sin(t * 1.7F) * k * 0.8F);
          }
 
+         event.setRoll(event.getRoll() + ClimbAnim.sway(player, (float)event.getPartialTick()));
          if (kick > 0.0F) {
             event.setPitch(event.getPitch() + kick * 0.9F);
          }
@@ -408,10 +411,10 @@ public class ClientEvents {
          }
 
          if (ClientState.resting > 0) {
-            String var10002 = ClientState.resting == 2 ? "resting on the rope" : "resting on the piton";
+            Component var10002 = Component.translatable(ClientState.resting == 2 ? "hud.megamountain.resting_rope" : "hud.megamountain.resting_piton");
             g.drawString(Minecraft.getInstance().font, var10002, x + w + 6, y - 2, a | 10478847, true);
          } else if (ClientState.exhausted) {
-            g.drawString(Minecraft.getInstance().font, "exhausted", x + w + 6, y - 2, a | 16744576, true);
+            g.drawString(Minecraft.getInstance().font, Component.translatable("hud.megamountain.exhausted"), x + w + 6, y - 2, a | 16744576, true);
          }
 
          RenderSystem.disableBlend();
@@ -434,24 +437,26 @@ public class ClientEvents {
                   Weather w = ClientState.weather();
                   g.fill(x - 3, y - 3, x + 128, y + 49, 1712329752);
                   g.blit(HUD, x, y, (float)w.ordinal() * 12.0F, 0.0F, 12, 12, 64, 64);
-                  g.drawString(mc.font, w.label, x + 16, y + 2, w == Weather.BLIZZARD ? 16740464 : (w == Weather.CLEAR ? 12120240 : 16769162), true);
-                  String zone = ClientState.zone >= 3
-                     ? "death zone"
-                     : (ClientState.zone == 2 ? "thin air" : (ClientState.zone == 1 ? "snow line" : "lower slopes"));
+                  g.drawString(mc.font, w.text(), x + 16, y + 2, w == Weather.BLIZZARD ? 16740464 : (w == Weather.CLEAR ? 12120240 : 16769162), true);
+                  Component zone = Component.translatable(
+                     ClientState.zone >= 3
+                        ? "hud.megamountain.zone.death"
+                        : (ClientState.zone == 2 ? "hud.megamountain.zone.thin" : (ClientState.zone == 1 ? "hud.megamountain.zone.snowline" : "hud.megamountain.zone.lower"))
+                  );
                   g.drawString(
-                     mc.font, player.getBlockY() + " / " + ClientState.peakY + "  " + zone, x, y + 16, ClientState.zone >= 3 ? 16748688 : 16777215, true
+                     mc.font, Component.translatable("hud.megamountain.altitude_zone", player.getBlockY(), ClientState.peakY, zone), x, y + 16, ClientState.zone >= 3 ? 16748688 : 16777215, true
                   );
                   int risk = Math.max(0, Math.min(2, ClientState.risk));
                   g.drawString(
                      mc.font,
-                     "Avalanche: " + MountainEvents.RISK[risk] + (ClientState.sheltered ? "  (sheltered)" : ""),
+                     Component.translatable(ClientState.sheltered ? "hud.megamountain.avalanche_sheltered" : "hud.megamountain.avalanche", Component.translatable(MountainEvents.RISK[risk])),
                      x,
                      y + 27,
                      risk == 2 ? 16740464 : (risk == 1 ? 16769162 : 12120240),
                      true
                   );
                   boolean over = player.getBlockY() > ClientState.accOk;
-                  g.drawString(mc.font, "Adjusted up to " + ClientState.accOk, x, y + 38, over ? 16756848 : 12120240, true);
+                  g.drawString(mc.font, Component.translatable("hud.megamountain.acclimatized_to", ClientState.accOk), x, y + 38, over ? 16756848 : 12120240, true);
                   y += 56;
                }
 
