@@ -47,6 +47,7 @@ public class ClientEvents {
    private LoopSound windLoop;
    private LoopSound stormLoop;
    private LoopSound breathLoop;
+   final ClimbView climbView = new ClimbView();
    private int heartbeatIn;
    private int pantIn;
    private int slideIn;
@@ -71,6 +72,7 @@ public class ClientEvents {
          this.abseil(level, player);
          this.sounds(mc, player);
          this.snow(mc, level, player);
+         this.climbView.tick(mc, player);
          this.climbing(level, player);
          this.legs(level);
          this.slide(level, player);
@@ -178,61 +180,35 @@ public class ClientEvents {
       }
    }
 
+   /** Hauling up in crampons: the front points go in every few moments. */
    private void climbing(ClientLevel level, LocalPlayer player) {
       int mode = ClientState.climbMode;
-      int beat = player.tickCount % Climbing.STROKE;
-      if ((beat == 0 || beat == 3) && (mode == Climbing.UP || mode == Climbing.MANTLE || mode == Climbing.DOWN)) {
-         Direction dir = Climbing.wall(player);
-         if (dir != null) {
-            boolean two = MountainEvents.twoAxes(player);
-            boolean crampons = player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.CRAMPON_BOOTS.get());
-            // Beat 0 is the main axe; on beat 3 the second axe bites, or else a cramponed boot kicks in.
-            boolean axe = beat == 0 || two;
-            if (axe || crampons) {
-               double height = axe ? 1.9 : 0.2;
-               BlockPos wall = BlockPos.containing(
-                  player.getX() + (double)dir.getStepX() * 0.55, player.getY() + height, player.getZ() + (double)dir.getStepZ() * 0.55
+      Direction dir = Climbing.wall(player);
+      if (dir != null
+         && (mode == Climbing.UP || mode == Climbing.MANTLE)
+         && player.tickCount % 8 == 0
+         && player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.CRAMPON_BOOTS.get())) {
+         BlockPos wall = BlockPos.containing(player.getX() + dir.getStepX() * 0.55, player.getY() + 0.2, player.getZ() + dir.getStepZ() * 0.55);
+         BlockState state = level.getBlockState(wall);
+         if (!state.getCollisionShape(level, wall).isEmpty()) {
+            double x = player.getX() + dir.getStepX() * 0.36;
+            double y = player.getY() + 0.2;
+            double z = player.getZ() + dir.getStepZ() * 0.36;
+
+            for (int i = 0; i < 5; i++) {
+               level.addParticle(
+                  new BlockParticleOption(ParticleTypes.BLOCK, state),
+                  x + (level.random.nextDouble() - 0.5) * 0.3,
+                  y + (level.random.nextDouble() - 0.5) * 0.2,
+                  z + (level.random.nextDouble() - 0.5) * 0.3,
+                  -dir.getStepX() * 0.08,
+                  0.05,
+                  -dir.getStepZ() * 0.08
                );
-               BlockState state = level.getBlockState(wall);
-               if (state.getCollisionShape(level, wall).isEmpty()) {
-                  wall = wall.below();
-                  state = level.getBlockState(wall);
-               }
-
-               if (!state.isAir() && !state.getCollisionShape(level, wall).isEmpty()) {
-                  double x = player.getX() + (double)dir.getStepX() * 0.36;
-                  double y = player.getY() + height;
-                  double z = player.getZ() + (double)dir.getStepZ() * 0.36;
-
-                  for (int i = 0; i < (axe ? 8 : 5); i++) {
-                     level.addParticle(
-                        new BlockParticleOption(ParticleTypes.BLOCK, state),
-                        x + (level.random.nextDouble() - 0.5) * 0.3,
-                        y + (level.random.nextDouble() - 0.5) * 0.2,
-                        z + (level.random.nextDouble() - 0.5) * 0.3,
-                        (double)(-dir.getStepX()) * 0.08,
-                        0.05,
-                        (double)(-dir.getStepZ()) * 0.08
-                     );
-                  }
-
-                  if (axe) {
-                     level.playLocalSound(
-                        x, y, z, ModSounds.AXE_STRIKE.get(), SoundSource.PLAYERS, beat == 0 ? 0.8F : 0.65F, 0.9F + level.random.nextFloat() * 0.2F, false
-                     );
-                  }
-
-                  if (beat == 3 && crampons) {
-                     level.playLocalSound(
-                        x, player.getY() + 0.2, z, ModSounds.CRAMPON_KICK.get(), SoundSource.PLAYERS, 0.7F, 0.9F + level.random.nextFloat() * 0.2F, false
-                     );
-                  }
-
-                  if (beat == 3) {
-                     kick = 1.0F;
-                  }
-               }
             }
+
+            level.playLocalSound(x, y, z, ModSounds.CRAMPON_KICK.get(), SoundSource.PLAYERS, 0.7F, 0.9F + level.random.nextFloat() * 0.2F, false);
+            kick = 0.6F;
          }
       }
    }

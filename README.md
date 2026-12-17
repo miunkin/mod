@@ -18,24 +18,38 @@ game with the mod loaded.
 
 ## Climbing
 
-Hold an Ice Axe and walk into a wall.
+Walls are climbed hand over hand on marked holds. Each wall block offers up to two holds, shown as small
+brackets when you are close: rock holds can be gripped bare-handed, ice and snow holds only with an Ice Axe.
 
 | Input | Action |
 | --- | --- |
-| Forward (into the wall) | Climb, and haul over the lip at the top |
-| Back | Climb down |
-| Left / right | Traverse |
-| Sneak | Lock off and hold position |
-| Nothing | Hang (slowly costs stamina) |
-| Jump | Push off the wall |
+| Left mouse button | Swing the left hand (left axe) onto the hold you are looking at |
+| Right mouse button | Swing the right hand (right axe) onto the hold you are looking at |
+| Sneak + mouse button | Take that hand off |
+| Forward / back | Pull up / lower, as far as the holds you are on allow |
+| Left / right | Shift sideways within reach |
+| Jump | Let go of everything |
 
-Steep ice needs an axe in each hand. Rest beside a Piton, and hang a Fixed Rope from one to leave a pitch
-climbable for a fraction of the effort.
+A hold has to be within arm's reach, and you cannot pull far above your lower hand, so the way up is to move
+one hand at a time. Hanging drains the stamina bar all the time: slowly from two axes with crampons, much faster
+from one hand or bare hands, and faster still while pulling up. When it is empty your hands open and you fall.
+Rest on the ground or hang two-handed beside a Piton, and hang a Fixed Rope from one to leave a pitch climbable
+for a fraction of the effort. In first person your own arms and axes are drawn reaching for the holds.
 
 ## Commands
 
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
+
+## What changed in 1.8.0
+
+- **Climbing on holds**: walls are no longer climbable anywhere. Every wall face has fixed hold points, marked
+  when you are near, and each hand latches onto one: left mouse button for the left axe, right mouse button for
+  the right. Reach and lock-off limits mean you climb by moving one hand at a time.
+- **Exhaustion**: hanging costs stamina continuously (more from one hand, bare hands or without crampons); arms
+  shake when nearly spent, and at zero you let go and fall.
+- **First-person hands**: your arms, sleeves and axes are drawn reaching from the edges of the view to the holds
+  they are on, and other players see each climber's hands on the right holds.
 
 ## What changed in 1.7.0
 

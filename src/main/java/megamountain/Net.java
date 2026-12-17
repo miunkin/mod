@@ -17,10 +17,41 @@ public final class Net {
    }
 
    public static void register(RegisterPayloadHandlersEvent event) {
-      PayloadRegistrar r = event.registrar("3");
+      PayloadRegistrar r = event.registrar("4");
       r.playToClient(Net.MountainSync.TYPE, Net.MountainSync.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Vitals.TYPE, Net.Vitals.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Cue.TYPE, Net.Cue.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.GripSync.TYPE, Net.GripSync.CODEC, (payload, ctx) -> ClientState.apply(payload, ctx.player().getId()));
+      r.playToServer(Net.Grip.TYPE, Net.Grip.CODEC, (payload, ctx) -> MountainEvents.grip(ctx.player(), payload));
+   }
+
+   /** Client to server: what one arm now holds, or null for a hand taken off the wall. */
+   public static record Grip(int arm, Anchor anchor) implements CustomPacketPayload {
+      public static final Type<Net.Grip> TYPE = Net.key("grip");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Grip> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeByte(p.arm);
+         Anchor.write(buf, p.anchor);
+      }, buf -> new Net.Grip(buf.readByte() & 1, Anchor.read(buf)));
+
+      @Override
+      public Type<Net.Grip> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: the holds of a climber, for those watching and for the climber when the server lets go. */
+   public static record GripSync(int entity, Anchor left, Anchor right) implements CustomPacketPayload {
+      public static final Type<Net.GripSync> TYPE = Net.key("grip_sync");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.GripSync> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeVarInt(p.entity);
+         Anchor.write(buf, p.left);
+         Anchor.write(buf, p.right);
+      }, buf -> new Net.GripSync(buf.readVarInt(), Anchor.read(buf), Anchor.read(buf)));
+
+      @Override
+      public Type<Net.GripSync> type() {
+         return TYPE;
+      }
    }
 
    public static record Cue(int kind, float dx, float dz) implements CustomPacketPayload {

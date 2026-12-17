@@ -11,8 +11,22 @@ public final class ClientState {
    public static volatile boolean sheltered;
    public static volatile boolean exhausted;
    public static volatile boolean jumpHeld;
+   /** The movement keys of a climber off the ground, taken from the game so the wall alone moves them. */
+   public static float climbForward;
+   public static float climbStrafe;
    /** Local player's {@link Climbing} mode this tick. */
    public static volatile int climbMode;
+   /** What the local player's left and right hands hold. */
+   public static final Anchor[] grip = new Anchor[2];
+   /** Where each hand was before it set off for its current hold, and the tick it set off. */
+   public static final net.minecraft.world.phys.Vec3[] handFrom = new net.minecraft.world.phys.Vec3[2];
+   public static final int[] handAt = new int[2];
+   /** The arm that moved last. */
+   public static int lead;
+   /** Bit per arm whose hold has changed and not yet been sent. */
+   public static int gripDirty;
+   /** Holds of the other climbers in view, by entity id. */
+   public static final java.util.Map<Integer, Anchor[]> remote = new java.util.concurrent.ConcurrentHashMap<>();
    public static volatile float cap = 100.0F;
    public static volatile float water = 100.0F;
    public static float waterAlpha;
@@ -53,6 +67,19 @@ public final class ClientState {
       water = p.water();
    }
 
+   public static void apply(Net.GripSync p, int localId) {
+      if (p.entity() == localId) {
+         // The server let go for us.
+         grip[0] = p.left();
+         grip[1] = p.right();
+         gripDirty = 0;
+      } else if (p.left() == null && p.right() == null) {
+         remote.remove(p.entity());
+      } else {
+         remote.put(p.entity(), new Anchor[]{p.left(), p.right()});
+      }
+   }
+
    public static void apply(Net.Cue p) {
       switch (p.kind()) {
          case 0:
@@ -89,6 +116,10 @@ public final class ClientState {
       slide = 0;
       shake = 0;
       risk = 0;
+      grip[0] = grip[1] = null;
+      gripDirty = 0;
+      climbMode = 0;
+      remote.clear();
    }
 
    public static Weather weather() {

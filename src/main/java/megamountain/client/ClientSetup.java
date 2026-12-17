@@ -99,18 +99,11 @@ public final class ClientSetup {
             e.registerItem(new IClientItemExtensions() {
                @Override
                public ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
-                  if (entity instanceof Player p && ClimbAnim.climbing(p)) {
+                  if (entity instanceof Player p && megamountain.Climbing.grips(p) != null && megamountain.Climbing.grips(p)[megamountain.Climbing.arm(p, hand)] != null) {
                      return ClimbPose.CLIMB.getValue();
                   }
 
                   return null;
-               }
-
-               @Override
-               public boolean applyForgeHandTransform(
-                  PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack, float partialTick, float equip, float swing
-               ) {
-                  return ClimbAnim.poseHand(pose, player, arm, player.getMainHandItem() == stack, equip);
                }
             }, ModItems.ICE_AXE.get());
          }
@@ -143,7 +136,9 @@ public final class ClientSetup {
       bus.addListener(
          (net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> ItemProperties.register(ModItems.ALTIMETER.get(), id("altitude"), (stack, level, entity, seed) -> altitudeFraction(entity)))
       );
-      NeoForge.EVENT_BUS.register(new ClientEvents());
+      ClientEvents events = new ClientEvents();
+      NeoForge.EVENT_BUS.register(events);
+      NeoForge.EVENT_BUS.register(events.climbView);
    }
 
    static float altitudeFraction(LivingEntity entity) {

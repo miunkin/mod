@@ -1,10 +1,9 @@
 package megamountain.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import megamountain.Anchor;
 import megamountain.ClientState;
 import megamountain.Climbing;
-import megamountain.MountainEvents;
+import megamountain.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -15,44 +14,29 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
-/** Swing, plant and pull: the look of climbing with ice axes, in first and third person. */
+/** The look of climbing from hold to hold: arms that go to what the hands hold, in first and third person. */
 public final class ClimbAnim {
+   /** Shoulder joint to palm, in model units. */
+   static final float ARM = 0.625F;
+   /** From the hand on the shaft up to the pick, and from the face out to the shaft. */
+   static final double AXE_DROP = 0.36;
+   static final double AXE_OUT = 0.32;
+   static final float AXE_SCALE = 0.72F;
+   private static final float DEG = (float) (Math.PI / 180.0);
+
    private ClimbAnim() {
    }
 
-   private static float partial() {
+   static float partial() {
       return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
    }
 
-   /** Whether this player is hanging from the axes rather than standing, roped or falling past. */
    public static boolean climbing(Player p) {
-      if (p instanceof LocalPlayer) {
-         return ClientState.climbMode != Climbing.NONE;
-      } else {
-         return !p.onGround() && p.getY() - p.yo > -0.3 && MountainEvents.onWall(p) && !MountainEvents.onRope(p);
-      }
-   }
-
-   /** How hard the climber is working: 0 hanging still, 1 moving at full pace. */
-   private static float effort(LivingEntity e) {
-      if (e instanceof LocalPlayer) {
-         int mode = ClientState.climbMode;
-         return mode == Climbing.HANG ? 0.0F : (mode == Climbing.TRAVERSE ? 0.6F : 1.0F);
-      } else {
-         return Mth.clamp((float)Math.abs(e.getY() - e.yo) / 0.1F, 0.0F, 1.0F);
-      }
-   }
-
-   /** Position 0..1 in the stroke of one hand; the pick bites at 0. The off hand works half a stroke behind. */
-   private static float stroke(LivingEntity e, boolean mainHand) {
-      float t = ((float)e.tickCount + partial()) / (float)Climbing.STROKE + (mainHand ? 0.0F : 0.45F);
-      return t - (float)Math.floor(t);
-   }
-
-   /** Height of the hand through a stroke: planted high at 0, pulled down to the shoulder, then reaching again. */
-   private static float reach(float t) {
-      return t < 0.6F ? 1.0F - smooth(t / 0.6F) : smooth((t - 0.6F) / 0.4F);
+      return Climbing.hands(p) > 0;
    }
 
    private static float smooth(float v) {
@@ -60,80 +44,102 @@ public final class ClimbAnim {
       return v * v * (3.0F - 2.0F * v);
    }
 
-   private static void arm(ModelPart part, boolean right, float reach, float effort) {
-      float r = Mth.lerp(effort, 0.75F, reach);
-      part.xRot = -(1.45F + 1.25F * r);
-      part.yRot = (right ? -1.0F : 1.0F) * 0.12F;
-      part.zRot = (right ? -1.0F : 1.0F) * (0.1F + 0.22F * (1.0F - r));
+   /** Where a hand is right now, or null when it is not on the wall. The local player's hand travels to a new hold. */
+   static Vec3 hand(Player p, int arm, float partial) {
+      Anchor[] g = Climbing.grips(p);
+      if (g == null || g[arm] == null) {
+         return null;
+      }
+
+      Direction face = g[arm].face();
+      // With an axe the pick sits on the hold and the hand grips the shaft below it.
+      boolean axe = p.getItemInHand(Climbing.hand(p, arm)).is(ModItems.ICE_AXE.get());
+      double off = axe ? AXE_OUT : 0.08;
+      Vec3 at = g[arm].point().add(face.getStepX() * off, axe ? -AXE_DROP : 0.0, face.getStepZ() * off);
+      if (p instanceof LocalPlayer) {
+         float t = p.tickCount + partial;
+         float k = (t - ClientState.handAt[arm]) / Climbing.SWING;
+         Vec3 from = ClientState.handFrom[arm];
+         if (k < 1.0F && k >= 0.0F && from != null) {
+            // Off the old hold, out from the wall and onto the new one.
+            float out = Mth.sin(k * (float) Math.PI) * 0.28F;
+            at = from.lerp(at, smooth(k)).add(face.getStepX() * out, 0.0, face.getStepZ() * out);
+         }
+
+         if (ClientState.stamina < 25.0F) {
+            // Tired arms shake.
+            double a = 0.014 * (1.0 - ClientState.stamina / 25.0F);
+            at = at.add(Math.sin(t * 2.3 + arm) * a, Math.sin(t * 3.1 + arm * 2.0) * a, Math.cos(t * 2.7 + arm) * a);
+         }
+      }
+
+      return at;
    }
 
-   /** Third person: arms reach and pull in turn, the head looks up the wall. */
+   /** From the shoulder joint to a point in the world, in the space the player model is drawn in. */
+   static Vector3f fromShoulder(Player p, int arm, Vec3 point, float partial) {
+      float yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
+      Matrix4f model = new Matrix4f().rotateY((180.0F - yaw) * DEG).scale(-0.9375F, -0.9375F, 0.9375F).translate(0.0F, -1.501F, 0.0F);
+      Vector3f v = new Vector3f(
+         (float)(point.x - Mth.lerp(partial, p.xo, p.getX())),
+         (float)(point.y - Mth.lerp(partial, p.yo, p.getY())),
+         (float)(point.z - Mth.lerp(partial, p.zo, p.getZ()))
+      );
+      model.invert().transformPosition(v);
+      return v.sub(arm == Climbing.RIGHT ? -0.3125F : 0.3125F, 0.125F, 0.0F);
+   }
+
+   /** Pitch then yaw that swing an arm hanging straight down onto {@code v}. */
+   static float pitch(Vector3f v) {
+      return -(float)Math.acos(Mth.clamp(v.y / Math.max(1.0E-4F, v.length()), -1.0F, 1.0F));
+   }
+
+   static float yaw(Vector3f v) {
+      return v.x * v.x + v.z * v.z < 1.0E-6F ? 0.0F : (float)Math.atan2(-v.x, -v.z);
+   }
+
+   private static void arm(ModelPart part, Player p, int arm) {
+      Vec3 hand = hand(p, arm, partial());
+      if (hand != null) {
+         Vector3f v = fromShoulder(p, arm, hand, partial());
+         part.xRot = pitch(v);
+         part.yRot = yaw(v);
+         part.zRot = 0.0F;
+         // A little give in the arm so the hand meets holds at full stretch.
+         part.yScale = Mth.clamp(v.length() / ARM, 1.0F, 1.35F);
+      }
+   }
+
+   /** Third person: each arm on the wall goes to its hold. */
    public static void poseArms(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm) {
-      boolean right = arm == HumanoidArm.RIGHT;
-      boolean main = entity.getMainArm() == arm;
-      float effort = effort(entity);
-      arm(right ? model.rightArm : model.leftArm, right, reach(stroke(entity, main)), effort);
-      // An empty other hand works the holds too; an arm with its own pose is posed by its own turn.
-      HumanoidModel.ArmPose other = right ? model.leftArmPose : model.rightArmPose;
-      if (other == HumanoidModel.ArmPose.EMPTY) {
-         arm(right ? model.leftArm : model.rightArm, !right, reach(stroke(entity, !main)), effort);
-      }
-   }
-
-   /** First person: the axe is cocked back, swung into the wall and pulled down past the face. */
-   public static boolean poseHand(PoseStack pose, LocalPlayer player, HumanoidArm arm, boolean mainHand, float equip) {
-      if (ClientState.climbMode == Climbing.NONE || equip > 0.01F) {
-         return false;
-      } else {
-         float effort = effort(player);
-         float t = stroke(player, mainHand);
-         float lift;
-         float tilt;
-         if (t < 0.6F) {
-            lift = 1.0F - smooth(t / 0.6F);
-            tilt = -48.0F + 26.0F * (t / 0.6F);
-         } else if (t < 0.86F) {
-            float w = smooth((t - 0.6F) / 0.26F);
-            lift = w;
-            tilt = -22.0F + 52.0F * w;
-         } else {
-            float w = (t - 0.86F) / 0.14F;
-            lift = 1.0F;
-            tilt = 30.0F - 78.0F * w * w;
+      if (entity instanceof Player p) {
+         boolean right = arm == HumanoidArm.RIGHT;
+         arm(right ? model.rightArm : model.leftArm, p, right ? Climbing.RIGHT : Climbing.LEFT);
+         // A bare hand has no pose of its own to bring it here.
+         HumanoidModel.ArmPose other = right ? model.leftArmPose : model.rightArmPose;
+         if (other == HumanoidModel.ArmPose.EMPTY) {
+            arm(right ? model.leftArm : model.rightArm, p, right ? Climbing.LEFT : Climbing.RIGHT);
          }
-
-         lift = Mth.lerp(effort, 0.7F, lift);
-         tilt = Mth.lerp(effort, -40.0F + Mth.sin(((float)player.tickCount + partial()) * 0.08F) * 2.0F, tilt);
-         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
-         pose.translate((float)side * 0.5F, -0.62F + 0.34F * lift, -0.72F);
-         pose.mulPose(Axis.XP.rotationDegrees(tilt));
-         pose.mulPose(Axis.ZP.rotationDegrees((float)side * -6.0F));
-         return true;
       }
    }
 
-   /** Turns a climber's body square to the wall and keeps the legs stepping. */
+   /** Turns a climber's body square to the wall and keeps the legs working while it moves. */
    public static void body(AbstractClientPlayer p) {
-      if (climbing(p)) {
-         Direction dir = Climbing.wall(p);
-         if (dir != null) {
-            p.yBodyRot = Mth.rotLerp(0.35F, p.yBodyRot, dir.toYRot());
-         }
-
-         if (Math.abs(p.getY() - p.yo) > 0.01 || p instanceof LocalPlayer && ClientState.climbMode == Climbing.TRAVERSE) {
+      Direction dir = Climbing.wall(p);
+      if (dir != null && !p.onGround()) {
+         p.yBodyRot = Mth.rotLerp(0.35F, p.yBodyRot, dir.toYRot());
+         boolean moving = p instanceof LocalPlayer
+            ? ClientState.climbMode != Climbing.HANG && ClientState.climbMode != Climbing.NONE
+            : Math.abs(p.getY() - p.yo) > 0.01;
+         if (moving) {
             p.walkAnimation.update(1.0F, 0.5F);
          }
       }
    }
 
-   /** Camera sway in time with the strokes, in degrees of roll. */
+   /** Camera roll while hauling up, in degrees. */
    public static float sway(LocalPlayer player, float partialTick) {
       int mode = ClientState.climbMode;
-      if (mode != Climbing.UP && mode != Climbing.DOWN && mode != Climbing.MANTLE) {
-         return 0.0F;
-      } else {
-         float t = ((float)player.tickCount + partialTick) / (float)Climbing.STROKE;
-         return Mth.sin(t * (float)Math.PI) * 0.7F;
-      }
+      return mode != Climbing.UP && mode != Climbing.MANTLE ? 0.0F : Mth.sin((player.tickCount + partialTick) * 0.45F) * 0.5F;
    }
 }

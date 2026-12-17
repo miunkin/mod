@@ -41,6 +41,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
@@ -184,16 +185,66 @@ public class MountainEvents {
       p.displayClientMessage(Component.translatable("message.megamountain.summit_halfway").withStyle(ChatFormatting.GOLD), false);
    }
 
-   static boolean holdsAxe(Player p) {
+   public static boolean holdsAxe(Player p) {
       return p.getMainHandItem().is(ModItems.ICE_AXE.get()) || p.getOffhandItem().is(ModItems.ICE_AXE.get());
    }
 
-   public static boolean onWall(Player p) {
-      if (!p.isInWater() && !p.getAbilities().flying && !p.isFallFlying() && !p.isSpectator() && holdsAxe(p)) {
-         AABB box = p.getBoundingBox();
-         return !p.level().noCollision(p, new AABB(box.minX - 0.08, box.minY + 0.1, box.minZ - 0.08, box.maxX + 0.08, box.maxY - 0.1, box.maxZ + 0.08));
+   static Anchor[] grips(Player p) {
+      return p instanceof ServerPlayer sp ? state(sp).grip : null;
+   }
+
+   private static void syncGrips(ServerPlayer p, MountainEvents.State s, boolean self) {
+      Net.GripSync msg = new Net.GripSync(p.getId(), s.grip[0], s.grip[1]);
+      if (self) {
+         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, msg);
       } else {
-         return false;
+         PacketDistributor.sendToPlayersTrackingEntity(p, msg);
+      }
+   }
+
+   /** A hand moved on the client. Take its word for it if the hold is real, within reach and the hand can use it. */
+   static void grip(Player player, Net.Grip msg) {
+      if (player instanceof ServerPlayer p) {
+         MountainEvents.State s = state(p);
+         Anchor a = msg.anchor();
+         if (a == null) {
+            s.grip[msg.arm()] = null;
+            syncGrips(p, s, false);
+         } else if (s.exhausted
+            || p.isSpectator()
+            || !p.level().isLoaded(a.pos())
+            || !a.exists(p.level())
+            || !Climbing.usable(p, msg.arm(), a.kind(p.level()))
+            || Climbing.shoulder(p).distanceTo(a.point()) > Climbing.REACH + 1.5) {
+            s.grip[msg.arm()] = null;
+            syncGrips(p, s, true);
+         } else if (!a.equals(s.grip[msg.arm()])) {
+            s.grip[msg.arm()] = a;
+            InteractionHand hand = Climbing.hand(p, msg.arm());
+            ItemStack held = p.getItemInHand(hand);
+            boolean pick = held.is(ModItems.ICE_AXE.get());
+            Vec3 at = a.point();
+            p.level()
+               .playSound(
+                  p,
+                  at.x,
+                  at.y,
+                  at.z,
+                  pick ? ModSounds.AXE_STRIKE.get() : SoundEvents.STONE_HIT,
+                  SoundSource.PLAYERS,
+                  pick ? 0.7F : 0.4F,
+                  0.9F + p.getRandom().nextFloat() * 0.2F
+               );
+            if (pick && ++s.strikes % 6 == 0) {
+               held.hurtAndBreak(1, p, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+            }
+
+            if (Config.STAMINA.get() && !p.onGround()) {
+               spend(p, 0.8F * Config.drain());
+            }
+
+            syncGrips(p, s, false);
+         }
       }
    }
 
@@ -209,28 +260,6 @@ public class MountainEvents {
       } else {
          return false;
       }
-   }
-
-   public static boolean twoAxes(Player p) {
-      return p.getMainHandItem().is(ModItems.ICE_AXE.get()) && p.getOffhandItem().is(ModItems.ICE_AXE.get());
-   }
-
-   public static boolean onIce(Player p) {
-      boolean ice = false;
-
-      for (Direction d : Plane.HORIZONTAL) {
-         BlockPos pos = BlockPos.containing(p.getX() + (double)d.getStepX() * 0.55, p.getY() + 1.0, p.getZ() + (double)d.getStepZ() * 0.55);
-         BlockState st = p.level().getBlockState(pos);
-         if (!st.getCollisionShape(p.level(), pos).isEmpty()) {
-            if (!icy(st)) {
-               return false;
-            }
-
-            ice = true;
-         }
-      }
-
-      return ice;
    }
 
    private static boolean rope(Player p, boolean exhausted) {
@@ -250,47 +279,60 @@ public class MountainEvents {
    }
 
    /**
-    * Server side of the wall: movement is the client's, so only forgive the fall of a climber who is holding on
-    * (not one dropping past the rock) and keep the flight check from kicking someone hanging in place.
+    * Server side of the wall: movement is the client's, so only forgive the fall of a climber whose hands are on,
+    * keep the flight check from kicking someone hanging in place, and let go of holds that are no longer there.
     */
    private static void climb(ServerPlayer p, MountainEvents.State s) {
-      if (!rope(p, s.exhausted)) {
-         if (!s.exhausted && !p.onGround() && onWall(p) && p.getY() - s.tickY > -0.3) {
+      boolean held = s.grip[0] != null || s.grip[1] != null;
+      if (held) {
+         boolean changed = false;
+
+         for (int arm = 0; arm < 2; arm++) {
+            Anchor a = s.grip[arm];
+            if (a != null
+               && (
+                  s.exhausted
+                     || p.tickCount % 10 == arm
+                        && (
+                           !a.exists(p.level())
+                              || !Climbing.usable(p, arm, a.kind(p.level()))
+                              || Climbing.shoulder(p).distanceTo(a.point()) > Climbing.REACH + 2.0
+                        )
+               )) {
+               s.grip[arm] = null;
+               changed = true;
+            }
+         }
+
+         if (changed || p.tickCount % 40 == 0) {
+            syncGrips(p, s, changed);
+         }
+
+         held = s.grip[0] != null || s.grip[1] != null;
+      }
+
+      if (rope(p, s.exhausted)) {
+         p.connection.aboveGroundTickCount = 0;
+      } else if (held) {
+         // The server lets a still player sink between its position packets; a climber on the holds does not.
+         p.setDeltaMovement(Vec3.ZERO);
+         if (!p.onGround()) {
             p.resetFallDistance();
             p.connection.aboveGroundTickCount = 0;
          }
-      } else {
-         p.connection.aboveGroundTickCount = 0;
       }
    }
 
-   /** Client side of the wall: steer the local player from the real movement keys. */
+   /** Client side of the wall: hang the local player from the holds and steer from the real movement keys. */
    private static void climbLocal(Player p) {
-      boolean exhausted = ClientState.exhausted;
       int mode = Climbing.NONE;
-      if (!rope(p, exhausted) && !exhausted && onWall(p)) {
-         boolean engaged = ClientState.climbMode != Climbing.NONE;
-         if (!p.onGround() || p.horizontalCollision && !p.isShiftKeyDown() && p.zza > 0.0F) {
-            mode = Climbing.steer(p, ClientState.stamina, onIce(p) && !twoAxes(p), ClientState.jumpHeld, engaged && !p.onGround());
-         }
+      if (rope(p, ClientState.exhausted)) {
+         Climbing.releaseAll();
+      } else {
+         mode = Climbing.steer(p, ClientState.stamina, ClientState.jumpHeld);
       }
 
       ClientState.climbMode = mode;
-   }
-
-   private static void strikes(ServerPlayer p, MountainEvents.State s) {
-      if (p.tickCount % 7 == 0) {
-         boolean rising = p.getY() - s.lastY > 0.25 && !p.onGround() && onWall(p);
-         s.lastY = p.getY();
-         if (rising) {
-            p.level()
-               .playSound((Player)p, p.blockPosition().above(), ModSounds.AXE_STRIKE.get(), SoundSource.PLAYERS, 0.7F, 0.9F + p.getRandom().nextFloat() * 0.2F);
-            if (++s.strikes % 8 == 0) {
-               boolean main = p.getMainHandItem().is(ModItems.ICE_AXE.get());
-               (main ? p.getMainHandItem() : p.getOffhandItem()).hurtAndBreak(1, p, main ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-            }
-         }
-      }
    }
 
    @SubscribeEvent
@@ -299,7 +341,6 @@ public class MountainEvents {
       if (p instanceof ServerPlayer player) {
          MountainEvents.State s = state(player);
          climb(player, s);
-         strikes(player, s);
          this.stamina(player, s);
          if (player.tickCount % 20 == 0) {
             this.refresh(player, s);
@@ -342,7 +383,8 @@ public class MountainEvents {
       float cap = 100.0F;
       if (Config.STAMINA.get() && !p.isCreative() && !p.isSpectator()) {
          boolean roped = !p.onGround() && onRope(p);
-         boolean wall = !roped && !p.onGround() && !s.exhausted && onWall(p);
+         int hands = (s.grip[0] != null ? 1 : 0) + (s.grip[1] != null ? 1 : 0);
+         boolean wall = !roped && !p.onGround() && hands > 0;
          boolean storm = s.mountain != null && s.weather == Weather.BLIZZARD && s.exposed;
          float strain = 1.0F
             + (s.onOxygen ? 0.0F : 0.5F * (float)s.thin)
@@ -364,20 +406,27 @@ public class MountainEvents {
                change = 0.05F;
             }
          } else if (wall) {
+            // Hanging costs strength all the time: little from two picks with feet on, a lot from one bare hand.
+            float hold = hands >= 2 ? 0.035F : 0.11F;
+            if (wearing(p, EquipmentSlot.FEET, ModItems.CRAMPON_BOOTS.get())) {
+               hold *= 0.7F;
+            }
+
+            for (int arm = 0; arm < 2; arm++) {
+               if (s.grip[arm] != null && !p.getItemInHand(Climbing.hand(p, arm)).is(ModItems.ICE_AXE.get())) {
+                  hold *= 1.3F;
+               }
+            }
+
             if (dy > 0.02) {
-               boolean crampons = wearing(p, EquipmentSlot.FEET, ModItems.CRAMPON_BOOTS.get());
-               change = -0.3F * strain * (crampons ? 0.7F : 1.0F) * (twoAxes(p) ? 0.8F : 1.0F) * Config.drain();
+               change = -(hold + 0.12F) * strain * Config.drain();
                p.causeFoodExhaustion(0.012F);
                s.worked = true;
-            } else if (nearPiton(p)) {
+            } else if (hands >= 2 && nearPiton(p)) {
                s.resting = 1;
                change = 0.32F / strain * recover;
             } else {
-               change = (dy < -0.02 ? -0.08F : -0.05F) * strain * Config.drain();
-            }
-
-            if (p.tickCount % 50 == 0 && onIce(p) && !twoAxes(p)) {
-               p.displayClientMessage(Component.translatable("message.megamountain.steep_ice").withStyle(ChatFormatting.YELLOW), true);
+               change = -(hold + (dy < -0.02 ? 0.02F : 0.0F)) * strain * Config.drain();
             }
          } else if (!p.onGround() && !p.isInWater() && !p.isPassenger() && !p.isSleeping()) {
             change = 0.08F;
@@ -478,7 +527,7 @@ public class MountainEvents {
          s.cooldown--;
       }
 
-      if (Config.HAZARDS.get() && !player.isCreative() && !player.isSpectator() && (player.onGround() || onWall(player))) {
+      if (Config.HAZARDS.get() && !player.isCreative() && !player.isSpectator() && (player.onGround() || Climbing.hands(player) > 0)) {
          double y = player.getY();
          RandomSource r = player.getRandom();
          BlockPos feet = player.blockPosition();
@@ -1344,7 +1393,6 @@ public class MountainEvents {
       int gustIn = 4;
       int strikes;
       int thin;
-      double lastY;
       double tickY;
       double secX;
       double secZ;
@@ -1375,5 +1423,6 @@ public class MountainEvents {
       int risk;
       int cooldown = 30;
       long warnedSlot = -1L;
+      final Anchor[] grip = new Anchor[2];
    }
 }
