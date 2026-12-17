@@ -4,10 +4,10 @@
    "id": "megamountain:fixed_rope"
   },
   "title": {
-   "text": "Fixed Lines"
+   "translate": "advancement.megamountain.fixed_rope.title"
   },
   "description": {
-   "text": "Hang a Fixed Rope from a Piton"
+   "translate": "advancement.megamountain.fixed_rope.description"
   },
   "frame": "task",
   "show_toast": true,

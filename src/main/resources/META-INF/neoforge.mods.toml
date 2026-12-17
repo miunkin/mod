@@ -6,6 +6,7 @@ license="MIT"
 modId="megamountain"
 version="${mod_version}"
 displayName="Mega Mountains"
+enumExtensions="META-INF/enumextensions.json"
 description='''
 Colossal expedition mountains that tower far above the vanilla height limit: one distinct summit,
 knife-edge ridges, glaciers with crevasses, an icefall, rock bands, cornices, thin air and a

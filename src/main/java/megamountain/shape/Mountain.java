@@ -28,8 +28,8 @@ public final class Mountain {
    public static final int P_BASALT = 1;
    public static final int P_LIMESTONE = 2;
    public static final int P_BANDED = 3;
-   private static final String[] ARCH_NAMES = new String[]{"Everest-style pyramid", "Granite tower", "Ice dome", "Twin-summit ridge"};
-   private static final String[] PAL_NAMES = new String[]{"grey granite", "dark basalt", "pale limestone", "banded sandstone"};
+   private static final String[] ARCH_NAMES = new String[]{"archetype.megamountain.pyramid", "archetype.megamountain.tower", "archetype.megamountain.dome", "archetype.megamountain.ridge"};
+   private static final String[] PAL_NAMES = new String[]{"palette.megamountain.granite", "palette.megamountain.basalt", "palette.megamountain.limestone", "palette.megamountain.sandstone"};
    private static final double[] CD = new double[]{0.0, 6.0, 40.0, 44.0, 110.0, 120.0, 135.0, 300.0, 316.0, 500.0, 560.0, 640.0};
    private static final double[] CDROP = new double[]{0.0, 0.0, 20.0, 36.0, 76.0, 70.0, 80.0, 230.0, 230.0, 420.0, 424.0, 390.0};
    private static final double[] VU = new double[]{0.44, 0.6, 0.68, 0.8, 1.0};
@@ -71,6 +71,8 @@ public final class Mountain {
    private final double twinS;
    private final double twinA;
    private final double twinW;
+   private final double dipX;
+   private final double dipZ;
    public int n;
    public double[] px;
    public double[] pz;
@@ -191,7 +193,11 @@ public final class Mountain {
       this.twin = arch == 3 ? 1 : -1;
       this.twinS = this.H * (0.8 + 0.12 * rnd(seed, 6));
       this.twinA = this.R * (0.26 + 0.1 * rnd(seed, 7));
-      this.twinW = this.R * (0.07 + 0.03 * rnd(seed, 8));
+      this.twinW = this.R * (0.11 + 0.05 * rnd(seed, 8));
+      double dipA = rnd(seed, 10) * Math.PI * 2.0;
+      double dip = 0.1 + 0.16 * rnd(seed, 11);
+      this.dipX = Math.cos(dipA) * dip;
+      this.dipZ = Math.sin(dipA) * dip;
       this.rdx = new double[this.nr];
       this.rdz = new double[this.nr];
       this.rexp = new double[this.nr];
@@ -281,6 +287,9 @@ public final class Mountain {
          return Math.max(0.0, this.H - drop * this.sc);
       } else {
          double base = this.H * Math.pow(Math.max(0.0, 1.0 - al / (this.R * this.rlen[i])), this.rexp[i]);
+         // Towers and notches along the secondary crests.
+         double wave = Noise.perlin(this.seed + 36L, al / (0.085 * this.R), (double)i * 7.3);
+         base *= 1.0 + (0.11 * wave + 0.05 * Math.max(0.0, wave) * wave) * sstep(al / (0.14 * this.R));
          if (i == this.twin) {
             double q = (al - this.twinA) / this.twinW;
             base = Math.max(base, this.twinS * Math.exp(-q * q));
@@ -290,18 +299,76 @@ public final class Mountain {
       }
    }
 
+   /**
+    * How freely the terrain may be reshaped here: 0 over the sector the normal route crosses (summit ridge,
+    * approach valley and the traverse between them), whose geometry the route planner relies on, and 1 on the
+    * faces nobody is led across.
+    */
+   private double freedom(double dx, double dz, double d) {
+      double rad = sstep((d - 0.06 * this.R) / (0.2 * this.R));
+      if (rad <= 0.0) {
+         return 0.0;
+      } else {
+         double mid = (this.angA + this.angV) / 2.0;
+         double half = Math.abs(this.angV - this.angA) / 2.0 + 0.36;
+         double off = Math.abs(Math.IEEEremainder(Math.atan2(dz, dx) - mid, Math.PI * 2.0));
+         return rad * sstep((off - half) / 0.4);
+      }
+   }
+
+   private static double ridged(double n) {
+      double r = 1.0 - Math.min(1.0, Math.abs(n) * 1.6);
+      return r * r;
+   }
+
+   /** Vertical offset of the bedding planes at a column: strata dip across the massif instead of lying level. */
+   public double strataShift(int x, int z) {
+      return (double)(x - this.cx) * this.dipX
+         + (double)(z - this.cz) * this.dipZ
+         + 22.0 * Noise.perlin(this.seed + 37L, (double)x / 260.0, (double)z / 260.0);
+   }
+
    private void macro(double x, double z, Mountain.Col c) {
-      double dx = x - (double)this.cx;
-      double dz = z - (double)this.cz;
-      double d = Math.sqrt(dx * dx + dz * dz);
-      double u = d / this.R;
-      c.u = u;
+      double rx = x - (double)this.cx;
+      double rz = z - (double)this.cz;
+      double real = Math.sqrt(rx * rx + rz * rz);
+      c.u = real / this.R;
       c.m = 0.0;
       c.k0 = 0.0;
       c.kOther = 0.0;
-      if (u >= 1.0) {
+      c.gap = 9.0;
+      c.free = 0.0;
+      c.wx = rx;
+      c.wz = rz;
+      if (c.u >= 1.0) {
          c.smooth = 48.0;
       } else {
+         // Bend the whole massif away from the route so ridges meander and no two faces mirror each other.
+         double free = this.freedom(rx, rz, real);
+         double dx = rx;
+         double dz = rz;
+         if (free > 0.0) {
+            double big = 0.42 * this.R;
+            double small = 0.13 * this.R;
+            dx += free
+               * this.R
+               * (0.15 * Noise.fbm(this.seed + 31L, x / big, z / big, 2) + 0.026 * Noise.perlin(this.seed + 33L, x / small, z / small));
+            dz += free
+               * this.R
+               * (0.15 * Noise.fbm(this.seed + 32L, x / big, z / big, 2) + 0.026 * Noise.perlin(this.seed + 34L, x / small, z / small));
+         }
+
+         double d = Math.sqrt(dx * dx + dz * dz);
+         double u = d / this.R;
+         c.u = u;
+         c.free = free;
+         c.wx = dx;
+         c.wz = dz;
+         if (u >= 1.0) {
+            c.smooth = 48.0;
+            return;
+         }
+
          double inv = d < 1.0 ? 0.0 : 1.0 / d;
          double dirN = Noise.perlin(this.seed + 13L, dx * inv * 1.7, dz * inv * 1.7);
          double face = Math.pow(1.0 - u, this.facePow + 0.5 * dirN * clamp01(u * 4.0));
@@ -317,6 +384,17 @@ public final class Mountain {
 
          c.m = m;
          double hf = this.H * face;
+         if (free > 0.0) {
+            // Buttresses and gullies running down the open faces.
+            double spur = ridged(Noise.perlin(this.seed + 35L, dx * inv * 3.3 + 1.1 * u, dz * inv * 3.3 - 1.1 * u));
+            double rib = ridged(Noise.perlin(this.seed + 38L, dx / (0.11 * this.R), dz / (0.11 * this.R)));
+            double env = sstep(u / 0.22) * (1.0 - u);
+            hf += free * this.H * env * (0.15 * (spur - 0.3) + 0.045 * (rib - 0.3) * (0.4 + spur));
+            if (hf < 0.0) {
+               hf = 0.0;
+            }
+         }
+
          double h = hf;
 
          for (int i = 0; i < this.nr; i++) {
@@ -327,7 +405,12 @@ public final class Mountain {
             double bz = dz * cs - dx * sn;
             double al = bx * this.rdx[i] + bz * this.rdz[i];
             if (!(al <= 0.0)) {
-               double k = 1.0 - Math.abs(bz * this.rdx[i] - bx * this.rdz[i]) / ((18.0 * this.sc + 0.3 * al) * this.ridgeW);
+               double q = Math.abs(bz * this.rdx[i] - bx * this.rdz[i]) / ((18.0 * this.sc + 0.3 * al) * this.ridgeW);
+               if (q < c.gap) {
+                  c.gap = q;
+               }
+
+               double k = 1.0 - q;
                if (!(k <= 0.0)) {
                   double cr = this.crest(i, al);
                   if (cr > hf) {
@@ -347,7 +430,9 @@ public final class Mountain {
          }
 
          double amp = 44.0 * this.sc * this.noiseAmp * clamp01(d / (300.0 * this.sc)) * clamp01((1.0 - u) * 5.0) * (1.0 - 0.75 * m) * (1.0 - 0.8 * c.k0);
-         c.smooth = 48.0 + h + amp * Noise.fbm(this.seed + 1L, x / 170.0, z / 170.0, 3);
+         h += amp * Noise.fbm(this.seed + 1L, x / 170.0, z / 170.0, 3);
+         // The warp must not drag high ground past the footprint the chunks are generated for.
+         c.smooth = 48.0 + h * sstep((1.0 - real / this.R) / 0.07);
       }
    }
 
@@ -369,7 +454,7 @@ public final class Mountain {
          double alt = c.smooth - 48.0;
          double s = clamp01(Noise.perlin(this.seed + 5L, (double)x / 140.0, (double)z / 140.0) * 1.3 + 0.4) * clamp01(d / (120.0 * this.sc));
          double band = 26.0;
-         double t = (alt + 10.0 * Noise.perlin(this.seed + 6L, (double)x / 70.0, (double)z / 70.0)) / band;
+         double t = (alt + this.strataShift(x, z) + 10.0 * Noise.perlin(this.seed + 6L, (double)x / 70.0, (double)z / 70.0)) / band;
          double f = t - Math.floor(t);
          double h = (clamp01((f - 0.5) * 3.2 + 0.5) - f) * band * s * this.terrace;
          h += Noise.fbm(this.seed + 7L, (double)x / 38.0, (double)z / 38.0, 3) * 7.0 * clamp01(d / (150.0 * this.sc));
@@ -380,8 +465,8 @@ public final class Mountain {
                * clamp01(d / (200.0 * this.sc));
          }
 
-         double dx = (double)(x - this.cx);
-         double dz = (double)(z - this.cz);
+         double dx = c.wx;
+         double dz = c.wz;
          double inv = 1.0 / Math.max(1.0, d);
          double flute = Math.abs(Noise.perlin(this.seed + 14L, dx * inv * 13.0, dz * inv * 13.0));
          if (flute < 0.1) {
@@ -513,7 +598,11 @@ public final class Mountain {
          }
 
          double gn = Noise.perlin(this.seed + 15L, (double)x / 90.0, (double)z / 90.0);
-         c.glacier = Math.max(c.k0, c.kOther) < this.gK * (1.0 + gn) && c.u > this.gLo + 0.04 * gn && c.u < this.gHi + 0.03 * gn;
+         // Tongues: the ice reaches furthest down the middle of a valley and pinches out against the ridges.
+         double edge = 1.0 - sstep((c.gap - 1.0) / 0.45);
+         c.glacier = Math.max(c.k0, c.kOther) < this.gK * (1.0 + gn)
+            && c.u > this.gLo + 0.04 * gn + 0.05 * edge
+            && c.u < this.gHi + 0.03 * gn - 0.15 * edge;
          c.serac = c.glacier && c.m > 0.25 && c.u > this.sLo && c.u < this.sHi;
          if (fz) {
             c.glacier = false;
@@ -746,13 +835,13 @@ public final class Mountain {
          }
       }
 
-      this.addCamp("Base Camp", 0, 6, 10);
-      this.addCamp("Camp I", 1, marks[1], 9);
-      this.addCamp("Camp II", 1, marks[2], 9);
-      this.addCamp("Camp III", 2, marks[3], 7);
-      this.addCamp("Camp IV - The Col", 1, marks[4], 9);
-      this.addCamp("The Balcony", 3, marks[5], 4);
-      this.addCamp("Summit", 4, this.n - 1, 4);
+      this.addCamp("camp.megamountain.base", 0, 6, 10);
+      this.addCamp("camp.megamountain.camp_1", 1, marks[1], 9);
+      this.addCamp("camp.megamountain.camp_2", 1, marks[2], 9);
+      this.addCamp("camp.megamountain.camp_3", 2, marks[3], 7);
+      this.addCamp("camp.megamountain.camp_4", 1, marks[4], 9);
+      this.addCamp("camp.megamountain.balcony", 3, marks[5], 4);
+      this.addCamp("camp.megamountain.summit", 4, this.n - 1, 4);
       this.deathZoneY = this.camps.get(4).y() - 4;
       HashMap<Long, ArrayList<Integer>> tmp = new HashMap<>();
 
@@ -1158,7 +1247,7 @@ public final class Mountain {
          this.faceCamps
             .add(
                new Mountain.Camp(
-                  "The Direct",
+                  "camp.megamountain.direct",
                   6,
                   this.faceStart,
                   s0 == null ? (int)Math.round(this.px[this.faceStart]) : s0[0],
@@ -1173,7 +1262,7 @@ public final class Mountain {
             if (bivy[j]) {
                int mid = (p[j] + p[j + 1] - 1) / 2;
                this.faceCamps
-                  .add(new Mountain.Camp("Bivouac " + "I".repeat(++nbv), 5, mid, (int)Math.round(fx[mid]), (int)Math.round(fz[mid]), this.fty[mid], 3));
+                  .add(new Mountain.Camp("camp.megamountain.bivouac|" + "I".repeat(++nbv), 5, mid, (int)Math.round(fx[mid]), (int)Math.round(fz[mid]), this.fty[mid], 3));
             }
          }
 
@@ -1181,7 +1270,7 @@ public final class Mountain {
          this.faceCamps
             .add(
                new Mountain.Camp(
-                  "The Direct - Top Out",
+                  "camp.megamountain.direct_top",
                   6,
                   this.faceEnd,
                   s1 == null ? (int)Math.round(this.px[this.faceEnd]) : s1[0],
@@ -1260,11 +1349,11 @@ public final class Mountain {
 
       for (int[] f : found) {
          String name = switch (f[2]) {
-            case 1 -> "The Icefall";
-            case 2 -> "The Rock Band";
-            case 3 -> "The Knife Edge";
-            case 4 -> "The Couloir";
-            default -> "The Step";
+            case 1 -> "section.megamountain.icefall";
+            case 2 -> "section.megamountain.rock_band";
+            case 3 -> "section.megamountain.knife_edge";
+            case 4 -> "section.megamountain.couloir";
+            default -> "section.megamountain.step";
          };
          int[] spot = null;
 
@@ -1460,6 +1549,15 @@ public final class Mountain {
    }
 
    public static record Camp(String name, int type, int idx, int x, int z, int y, int radius) {
+      public String key() {
+         int i = this.name.indexOf(124);
+         return i < 0 ? this.name : this.name.substring(0, i);
+      }
+
+      public String[] args() {
+         int i = this.name.indexOf(124);
+         return i < 0 ? new String[0] : new String[]{this.name.substring(i + 1)};
+      }
    }
 
    public static record Cave(int x, int z, int y, int dx, int dz, int len, boolean drop) {
@@ -1512,6 +1610,10 @@ public final class Mountain {
       public double k0;
       public double kOther;
       public double smooth;
+      public double gap;
+      public double free;
+      public double wx;
+      public double wz;
       public boolean trail;
       public boolean glacier;
       public boolean serac;
