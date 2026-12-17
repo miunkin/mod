@@ -1,6 +1,7 @@
 {
  "values": [
   "megamountain:hypoxia",
-  "megamountain:hypothermia"
+  "megamountain:hypothermia",
+  "megamountain:gas"
  ]
 }

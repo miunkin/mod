@@ -632,16 +632,16 @@ public class MountainEvents {
                && t.steep >= 0.45
                && t.steep <= 1.45
                && (snowy(under) || snowy(level.getBlockState(feet)))
-               && r.nextInt(odds(s.risk == 2 ? 140 : (s.risk == 1 ? 480 : 2600))) == 0) {
+               && r.nextInt(Peril.odds(s.risk == 2 ? 140 : (s.risk == 1 ? 480 : 2600), m.peril.avalanche())) == 0) {
                this.startAvalanche(player, s, t);
             } else {
                long clock = level.getDayTime() % 24000L;
                boolean sunOnFace = clock > 3500L && clock < 11500L;
                if ((t.col.serac || t.col.glacier && t.cliff >= 6) && y > (double)(snowline(m) - 20)) {
-                  if (r.nextInt(odds(sunOnFace ? 220 : 900)) == 0) {
+                  if (r.nextInt(Peril.odds(sunOnFace ? 220 : 900, m.peril.icefall())) == 0) {
                      this.startRockfall(player, s, true);
                   }
-               } else if (t.cliff >= 9 && y > 150.0 && r.nextInt(odds((sunOnFace ? 420 : 1500) / (w != Weather.BLIZZARD && w != Weather.WIND ? 1 : 2))) == 0) {
+               } else if (t.cliff >= 9 && y > 150.0 && r.nextInt(Peril.odds((sunOnFace ? 420 : 1500) / (w != Weather.BLIZZARD && w != Weather.WIND ? 1 : 2), m.peril.rockfall())) == 0) {
                   this.startRockfall(player, s, false);
                }
             }
@@ -675,6 +675,7 @@ public class MountainEvents {
       Mountain m = level.dimension() == Level.OVERWORLD
          ? Mountains.at(level.getSeed(), player.getBlockX(), player.getBlockZ(), level.getMaxBuildHeight(), Config.params())
          : null;
+      Peril.tick(player, m);
       if (m == null) {
          if (s.synced) {
             PacketDistributor.sendToPlayer(player, Net.MountainSync.OFF);
@@ -885,7 +886,7 @@ public class MountainEvents {
 
          int cold = 0;
          if (y > (double)snowline(m) && vulnerable && Config.COLD.get()) {
-            int need = (level.isDay() ? 0 : 1) + (w == Weather.SNOW ? 1 : (w == Weather.BLIZZARD ? 3 : 0)) + (thin == 2 ? 1 : 0);
+            int need = (level.isDay() ? 0 : 1) + (w == Weather.SNOW ? 1 : (w == Weather.BLIZZARD ? 3 : 0)) + (thin == 2 ? 1 : 0) + Peril.chill(m);
             if (!s.exposed) {
                need -= 2;
             }
@@ -1011,6 +1012,7 @@ public class MountainEvents {
          long left = (6000L - time % 6000L) / 20L;
          Component zone = Component.translatable(y >= m.deathZoneY ? "message.megamountain.report.zone.death" : (y >= thinY(m) ? "message.megamountain.report.zone.thin" : (y > snowline(m) ? "message.megamountain.report.zone.snow" : "message.megamountain.report.zone.lower")));
          player.displayClientMessage(Component.translatable("message.megamountain.report.altitude", y, m.peakY, zone).withStyle(ChatFormatting.GOLD), false);
+         player.displayClientMessage(Peril.report(m), false);
          player.displayClientMessage(Component.translatable("message.megamountain.report.weather", now.text(), duration(left), next.text()), false);
          MountainEvents.State st = state(player);
          player.displayClientMessage(
@@ -1253,7 +1255,7 @@ public class MountainEvents {
             (LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal(
                                  "megamountain"
                               )
-                              .then(Commands.literal("locate").executes(ctx -> locate((CommandSourceStack)ctx.getSource()))))
+                              .then(Peril.locate()))
                            .then(weather))
                         .then(trigger))
                      .then(difficulty))
@@ -1261,6 +1263,8 @@ public class MountainEvents {
                      for (String line : GUIDE) {
                         ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("- ").append(Component.translatable(line)).withStyle(ChatFormatting.GRAY), false);
                      }
+
+                     Peril.guide((CommandSourceStack)ctx.getSource());
 
                      return 1;
                   })))
@@ -1348,17 +1352,17 @@ public class MountainEvents {
       return Mountains.nearest(level.getSeed(), (int)src.getPosition().x, (int)src.getPosition().z, level.getMaxBuildHeight(), Config.params(), 3);
    }
 
-   private static int locate(CommandSourceStack src) {
-      Mountain m = nearest(src);
+   static int locate(CommandSourceStack src, int kind) {
+      Mountain m = kind < 0 ? nearest(src) : Peril.nearest(src, kind);
       if (m == null) {
-         src.sendFailure(Component.translatable("command.megamountain.no_mountain"));
+         src.sendFailure(kind < 0 ? Component.translatable("command.megamountain.no_mountain") : Component.translatable("command.megamountain.locate_none", Peril.kind(kind)));
          return 0;
       } else {
          Mountain.Camp base = m.camps.get(0);
-         int dist = (int)Math.hypot((double)m.cx - src.getPosition().x, (double)m.cz - src.getPosition().z);
+         int dist = (int)Math.hypot((double)m.sx - src.getPosition().x, (double)m.sz - src.getPosition().z);
          String tp = "/tp @s " + base.x() + " " + (base.y() + 1) + " " + base.z();
          src.sendSuccess(
-            () -> Component.translatable("command.megamountain.locate", Names.character(m), Names.palette(m), m.cx, m.peakY, m.cz, dist)
+            () -> Component.translatable("command.megamountain.locate", Names.character(m), Names.palette(m), m.sx, m.peakY, m.sz, dist)
                   .append(CommonComponents.SPACE)
                   .append(
                      Component.translatable("command.megamountain.locate_base", base.x(), base.y() + 1, base.z())
@@ -1366,6 +1370,7 @@ public class MountainEvents {
                   ),
             false
          );
+         src.sendSuccess(() -> Peril.brief(m), false);
          return 1;
       }
    }
