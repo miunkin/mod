@@ -377,7 +377,7 @@
   "message.megamountain.gas": "Gas volcánico - sal de aquí o respira con una Máscara de oxígeno",
   "message.megamountain.gas_near": "Huele a azufre - el aire aquí es malo",
   "message.megamountain.bombs": "El cráter está lanzando rocas - vigila el cielo y ponte a cubierto",
-  "message.megamountain.slip_scree": "La pedrera se te va bajo los pies - agáchate o lleva un Piolet",
+  "message.megamountain.slip_ash": "La pedrera se te va bajo los pies - agáchate o lleva un Piolet",
   "death.attack.megamountain.gas": "%1$s respiró el gas de un volcán",
   "death.attack.megamountain.gas.player": "%1$s respiró el gas de un volcán mientras huía de %2$s",
   "guide.megamountain.kinds": "Hay montañas de distintos tipos. Un volcán es una larga subida por ceniza suelta hasta un cráter que se llena de gas tóxico y lanza rocas incandescentes: no bajes a él sin una Máscara de oxígeno. Una montaña de mesa no tiene ruta a pie: todo camino a la meseta son cientos de bloques de pared, y los campamentos de altura están en repisas. Una aguja de roca es una sola pared desde el glaciar hasta un casquete de hielo escarchado, con el peor tiempo de todos. /megamountain locate seguido de un tipo encuentra la más cercana.",

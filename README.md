@@ -45,6 +45,41 @@ tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
 
+## What changed in 1.12.0
+
+- **Falls**: a slip on steep ground is no longer a shove. You go down and slide along the fall line, faster on
+  ice than on snow, until the slope eases, something stops you, or you go over an edge and keep falling. Hold
+  Sneak with an Ice Axe in hand to **self-arrest**: it works on snow, on steep ice only in the first second or
+  so, and costs stamina. Without an axe you can only dig your heels into soft snow. Sliding over rock and scree
+  tears you up, and hitting something at speed hurts.
+- **More ways to slip**: ice and steep hard snow without crampons, running or jumping down steep snow, scree or
+  wet rock, and much sooner when exhausted, overloaded, injured, in wind, or descending facing out. Sneaking,
+  crampons and an axe in hand make moderate ground safe. A hard blow on steep ground can knock you into a slide.
+- **Landings**: on a mountain the ground decides how hard a fall is. Deep snow takes about two thirds off, firm
+  snow less, rock adds a fifth, and a helmet helps on long falls. Landing on a steep slope is a glancing blow
+  that turns into a slide. Coming off a wall and scraping down the rock hurts on the way.
+- **Injuries**: hard landings, collisions and hard rope catches can injure a leg (slow, no sprint, slips
+  likelier), an arm (grip tires half again as fast, less stamina) or the head (concussion: swaying, dimmed
+  view; a helmet makes it much rarer). They last minutes, are shown at the bottom right, and heal faster at
+  rest under cover, in a tent and in bed. The `falls` config option turns slides, landings and injuries off.
+- **Three new kinds of mountain** that are climbed differently:
+  - **Volcano**: a lone ash and basalt cone with a deep summit crater holding a lava lake or fumaroles. A walk,
+    but the scree goes out from under you, gas pools in the crater (an Oxygen Mask protects) and lava bombs
+    fall on the upper cone.
+  - **Table mountain**: a plateau ringed by three tiers of sheer wall. There is no way round: the walls must be
+    climbed, with the high camps on ledges between the tiers.
+  - **Rock spire**: a slender tower in a crevassed glacier, ledge camps, a rime-ice cap that needs axes, the
+    worst weather and falling ice. Almost always graded Extreme.
+- **Mountains differ in danger**: each has its own avalanche, rockfall, icefall, storm, loose-rock, crevasse and
+  cold character, from benign trekking peaks to rotten killers where over a third of the holds are loose. A
+  **danger grade** (Moderate, Demanding, Serious, Severe, Extreme) and the main dangers are shown by
+  `/megamountain locate`, the Altimeter, a sign at Base Camp and on arrival. On average mountains are somewhat
+  more dangerous than before at STANDARD; CASUAL keeps the old limits.
+- `/megamountain locate <pyramid|tower|dome|ridge|wall|sawtooth|volcano|table|spire>` finds the nearest
+  mountain of a kind.
+- Existing worlds: about a third of mountains change kind. Chunks generated before this version keep their old
+  shape, with a seam where new terrain meets them. Client and server must both be on 1.12.0.
+
 ## What changed in 1.11.0
 
 - **Encumbrance**: everything carried has a weight in kilograms. Expedition gear has its real weight (a Tent 4,

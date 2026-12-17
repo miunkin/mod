@@ -159,10 +159,6 @@ public class MountainEvents {
       return 250 + m.snowOffset;
    }
 
-   private static int odds(int n) {
-      return Math.max(2, (int)((float)n / Config.hazard()));
-   }
-
    public static void drink(LivingEntity entity, float amount) {
       if (entity instanceof ServerPlayer p) {
          MountainEvents.State s = state(p);

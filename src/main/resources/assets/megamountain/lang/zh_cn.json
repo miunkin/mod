@@ -377,7 +377,7 @@
   "message.megamountain.gas": "火山毒气——爬出去，或戴上氧气面罩呼吸",
   "message.megamountain.gas_near": "闻到硫磺味——这里的空气很糟",
   "message.megamountain.bombs": "火山口在喷射岩块——留意天空并找掩护",
-  "message.megamountain.slip_scree": "碎石在脚下滑动——潜行或带上冰镐",
+  "message.megamountain.slip_ash": "碎石在脚下滑动——潜行或带上冰镐",
   "death.attack.megamountain.gas": "%1$s 吸入了火山毒气",
   "death.attack.megamountain.gas.player": "%1$s 在逃离 %2$s 时吸入了火山毒气",
   "guide.megamountain.kinds": "山有不同的类型。火山是踩着松散火山灰的漫长跋涉，通向会积满毒气并喷出炽热岩块的火山口：没有氧气面罩不要下去。桌山没有可步行的路线：通往高原的每条路都是数百格高的岩壁，高山营地设在岩台上。岩石尖峰从冰川到雾凇冰帽是一整面岩壁，天气也是最恶劣的。在 /megamountain locate 后加上类型即可找到最近的一座。",

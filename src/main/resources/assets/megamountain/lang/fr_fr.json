@@ -377,7 +377,7 @@
   "message.megamountain.gas": "Gaz volcanique - sortez-en ou respirez avec un Masque à oxygène",
   "message.megamountain.gas_near": "Ça sent le soufre - l'air est mauvais ici",
   "message.megamountain.bombs": "Le cratère projette des roches - surveillez le ciel et mettez-vous à l'abri",
-  "message.megamountain.slip_scree": "L'éboulis se dérobe sous vos pieds - accroupissez-vous ou prenez un Piolet",
+  "message.megamountain.slip_ash": "L'éboulis se dérobe sous vos pieds - accroupissez-vous ou prenez un Piolet",
   "death.attack.megamountain.gas": "%1$s a respiré le gaz d'un volcan",
   "death.attack.megamountain.gas.player": "%1$s a respiré le gaz d'un volcan en fuyant %2$s",
   "guide.megamountain.kinds": "Il existe plusieurs types de montagnes. Un volcan est une longue montée dans la cendre meuble jusqu'à un cratère qui se remplit de gaz toxique et projette des roches incandescentes : n'y descendez pas sans Masque à oxygène. Une montagne tabulaire n'a pas de voie de marche : tout accès au plateau passe par des centaines de blocs de paroi, et les camps d'altitude sont sur des vires. Une aiguille rocheuse est une seule paroi du glacier jusqu'à une calotte de givre, par le pire temps de tous. /megamountain locate suivi d'un type trouve la plus proche.",

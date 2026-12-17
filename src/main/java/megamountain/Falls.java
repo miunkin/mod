@@ -344,6 +344,25 @@ public final class Falls {
       p.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.RED), true);
    }
 
+   /** Whether the climber has just slipped and is still finding their feet. */
+   static boolean tripped(ServerPlayer p) {
+      Falls.Fall f = of(p);
+      return f.safe > 0 || f.sliding > 0;
+   }
+
+   /** A slip from another cause: starts a sliding fall where the ground will carry one. */
+   static boolean trip(ServerPlayer p, String message) {
+      Falls.Fall f = of(p);
+      f.safe = 6;
+      Falls.Ground g = ground(p.level(), p);
+      if (!on() || p.isCreative() || p.isSpectator() || !slides(g)) {
+         return false;
+      }
+
+      start(p, f, g.dx, g.dz, 0.18F, message);
+      return true;
+   }
+
    private static void end(ServerPlayer p, Falls.Fall f) {
       f.sliding = 0;
       f.arrest = false;

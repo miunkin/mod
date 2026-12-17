@@ -377,7 +377,7 @@
   "message.megamountain.gas": "Vulkangas - steig heraus oder atme durch eine Sauerstoffmaske",
   "message.megamountain.gas_near": "Es riecht nach Schwefel - die Luft hier ist schlecht",
   "message.megamountain.bombs": "Der Krater wirft Gestein aus - beobachte den Himmel und geh in Deckung",
-  "message.megamountain.slip_scree": "Das Geröll rutscht unter deinen Füßen weg - schleiche oder nimm einen Eispickel",
+  "message.megamountain.slip_ash": "Das Geröll rutscht unter deinen Füßen weg - schleiche oder nimm einen Eispickel",
   "death.attack.megamountain.gas": "%1$s atmete das Gas eines Vulkans ein",
   "death.attack.megamountain.gas.player": "%1$s atmete auf der Flucht vor %2$s das Gas eines Vulkans ein",
   "guide.megamountain.kinds": "Berge gibt es in verschiedenen Arten. Ein Vulkan ist ein langer Anstieg über lose Asche zu einem Krater, der sich mit giftigem Gas füllt und glühendes Gestein auswirft: steig nicht ohne Sauerstoffmaske hinein. Ein Tafelberg hat keinen Gehweg: jeder Weg aufs Plateau führt über Hunderte Blöcke Wand, und die Hochlager liegen auf Bändern. Eine Felsnadel ist eine einzige Wand vom Gletscher bis zur Kappe aus Raueis, im schlimmsten Wetter von allen. /megamountain locate gefolgt von einer Art findet den nächsten.",

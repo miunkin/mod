@@ -247,11 +247,14 @@ public final class Peril {
          m.column(feet.getX(), feet.getZ() - 3, c);
          gz -= c.top;
          double g = Math.hypot(gx, gz);
-         if (g / 6.0 >= 0.5 && r.nextInt((MountainEvents.holdsAxe(p) ? 14 : 6) * (casual() ? 2 : 1)) == 0) {
-            p.setDeltaMovement(-gx / g * 0.6, 0.1, -gz / g * 0.6);
-            p.hurtMarked = true;
+         if (g / 6.0 >= 0.5 && !Falls.tripped(p) && r.nextInt((MountainEvents.holdsAxe(p) ? 14 : 6) * (casual() ? 2 : 1)) == 0) {
             p.playNotifySound(SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.0F, 0.7F);
-            p.displayClientMessage(Component.translatable("message.megamountain.slip_scree").withStyle(ChatFormatting.YELLOW), true);
+            // Where the cone is steep enough the climber goes down with the scree.
+            if (!Falls.trip(p, "message.megamountain.slip_ash")) {
+               p.setDeltaMovement(-gx / g * 0.6, 0.1, -gz / g * 0.6);
+               p.hurtMarked = true;
+               p.displayClientMessage(Component.translatable("message.megamountain.slip_ash").withStyle(ChatFormatting.YELLOW), true);
+            }
          }
       }
    }

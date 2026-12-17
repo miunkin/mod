@@ -377,7 +377,7 @@
   "message.megamountain.gas": "Volcanic gas - climb out of it or breathe from an Oxygen Mask",
   "message.megamountain.gas_near": "You smell sulphur - the air here is bad",
   "message.megamountain.bombs": "The crater is throwing out rocks - watch the sky and get under cover",
-  "message.megamountain.slip_scree": "The scree slides away under your feet - sneak, or carry an Ice Axe",
+  "message.megamountain.slip_ash": "The scree slides away under your feet - sneak, or carry an Ice Axe",
   "death.attack.megamountain.gas": "%1$s breathed the gas of a volcano",
   "death.attack.megamountain.gas.player": "%1$s breathed the gas of a volcano while fleeing %2$s",
   "guide.megamountain.kinds": "Mountains come in different kinds. A volcano is a long slog up loose ash to a crater that fills with toxic gas and throws out glowing rocks: do not go down into it without an Oxygen Mask. A table mountain has no walk-up: every way to the plateau is hundreds of blocks of wall, and the high camps sit on ledges. A rock spire is one wall from the glacier to a cap of rime ice, in the worst weather of all. /megamountain locate followed by a kind finds the nearest one.",
