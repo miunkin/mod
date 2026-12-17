@@ -122,6 +122,8 @@
   "archetype.megamountain.tower": "tour de granit",
   "archetype.megamountain.dome": "dôme de glace",
   "archetype.megamountain.ridge": "arête à double sommet",
+  "archetype.megamountain.wall": "massif de grandes parois",
+  "archetype.megamountain.sawtooth": "crête en dents de scie",
   "palette.megamountain.granite": "granit gris",
   "palette.megamountain.basalt": "basalte sombre",
   "palette.megamountain.limestone": "calcaire pâle",

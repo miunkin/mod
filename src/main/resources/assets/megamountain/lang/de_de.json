@@ -122,6 +122,8 @@
   "archetype.megamountain.tower": "Granitturm",
   "archetype.megamountain.dome": "Eiskuppel",
   "archetype.megamountain.ridge": "Doppelgipfel-Grat",
+  "archetype.megamountain.wall": "Bigwall-Massiv",
+  "archetype.megamountain.sawtooth": "Sägezahngrat",
   "palette.megamountain.granite": "grauer Granit",
   "palette.megamountain.basalt": "dunkler Basalt",
   "palette.megamountain.limestone": "heller Kalkstein",

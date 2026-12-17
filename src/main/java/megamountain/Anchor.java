@@ -1,5 +1,6 @@
 package megamountain;
 
+import megamountain.shape.Holds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -40,7 +41,8 @@ public record Anchor(BlockPos pos, Direction face, int slot) {
 
    private static int surface(BlockGetter level, BlockPos pos, Direction face) {
       BlockState st = level.getBlockState(pos);
-      if (st.isAir() || !st.isFaceSturdy(level, pos, face)) {
+      // Chests and furnaces are for opening, not for climbing.
+      if (st.isAir() || st.hasBlockEntity() || !st.isFaceSturdy(level, pos, face)) {
          return NONE;
       }
 
@@ -73,7 +75,11 @@ public record Anchor(BlockPos pos, Direction face, int slot) {
          return null;
       }
 
-      double chance = kind == ICE ? 1.0 : (kind == ROCK ? 0.72 : 0.6);
+      // Ice takes a pick anywhere and snow nearly so; rock has to be read for its cracks and blank slabs.
+      boolean x = face.getAxis() == Direction.Axis.Z;
+      double chance = kind == ICE
+         ? 1.0
+         : (kind == ROCK ? Holds.rock(x ? pos.getX() : pos.getZ(), pos.getY(), x ? pos.getZ() : pos.getX()) : 0.6);
       return unit(hash(pos, face, slot), 0) < chance ? new Anchor(pos.immutable(), face, slot) : null;
    }
 

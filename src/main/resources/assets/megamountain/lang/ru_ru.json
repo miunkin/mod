@@ -122,6 +122,8 @@
   "archetype.megamountain.tower": "гранитная башня",
   "archetype.megamountain.dome": "ледяной купол",
   "archetype.megamountain.ridge": "двуглавый хребет",
+  "archetype.megamountain.wall": "массив больших стен",
+  "archetype.megamountain.sawtooth": "зубчатый гребень",
   "palette.megamountain.granite": "серый гранит",
   "palette.megamountain.basalt": "тёмный базальт",
   "palette.megamountain.limestone": "светлый известняк",

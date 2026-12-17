@@ -85,6 +85,16 @@ public final class Climbing {
       return axe(held) ? kind != Anchor.NONE : kind == Anchor.ROCK && held.isEmpty();
    }
 
+   /** Whether the climber could take a hold at all: with a pick, or with a bare hand for rock. */
+   public static boolean canStart(Player p) {
+      return MountainEvents.holdsAxe(p) || p.getMainHandItem().isEmpty() || p.getOffhandItem().isEmpty();
+   }
+
+   /** Whether either arm could use a hold of this kind with what it carries. */
+   public static boolean usable(Player p, int kind) {
+      return usable(p, LEFT, kind) || usable(p, RIGHT, kind);
+   }
+
    /** What each arm holds, indexed by {@link #LEFT} and {@link #RIGHT}; null entries are free hands. */
    public static Anchor[] grips(Player p) {
       if (!p.level().isClientSide) {
@@ -180,7 +190,7 @@ public final class Climbing {
          return false;
       } else if (!fresh || tool || p.isSpectator() || p.getAbilities().flying || ClientState.exhausted) {
          return climbing;
-      } else if (!climbing && !MountainEvents.holdsAxe(p)) {
+      } else if (!climbing && !canStart(p)) {
          return false;
       } else if (p.isShiftKeyDown()) {
          boolean held = g[arm] != null;
@@ -195,7 +205,8 @@ public final class Climbing {
          return true;
       } else if (!usable(p, arm, aim.kind(p.level()))) {
          p.displayClientMessage(Component.translatable("message.megamountain.need_axe"), true);
-         return true;
+         // Empty-handed and not on the wall, the click stays the game's.
+         return climbing || MountainEvents.holdsAxe(p);
       } else {
          latch(p, arm, aim, axe(mine));
          return true;

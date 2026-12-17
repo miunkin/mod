@@ -122,6 +122,8 @@
   "archetype.megamountain.tower": "Granite tower",
   "archetype.megamountain.dome": "Ice dome",
   "archetype.megamountain.ridge": "Twin-summit ridge",
+  "archetype.megamountain.wall": "Big-wall massif",
+  "archetype.megamountain.sawtooth": "Sawtooth crest",
   "palette.megamountain.granite": "grey granite",
   "palette.megamountain.basalt": "dark basalt",
   "palette.megamountain.limestone": "pale limestone",

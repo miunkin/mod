@@ -24,11 +24,13 @@ public final class Mountain {
    public static final int A_TOWER = 1;
    public static final int A_DOME = 2;
    public static final int A_TWIN = 3;
+   public static final int A_WALL = 4;
+   public static final int A_SAWTOOTH = 5;
    public static final int P_GRANITE = 0;
    public static final int P_BASALT = 1;
    public static final int P_LIMESTONE = 2;
    public static final int P_BANDED = 3;
-   private static final String[] ARCH_NAMES = new String[]{"archetype.megamountain.pyramid", "archetype.megamountain.tower", "archetype.megamountain.dome", "archetype.megamountain.ridge"};
+   private static final String[] ARCH_NAMES = new String[]{"archetype.megamountain.pyramid", "archetype.megamountain.tower", "archetype.megamountain.dome", "archetype.megamountain.ridge", "archetype.megamountain.wall", "archetype.megamountain.sawtooth"};
    private static final String[] PAL_NAMES = new String[]{"palette.megamountain.granite", "palette.megamountain.basalt", "palette.megamountain.limestone", "palette.megamountain.sandstone"};
    private static final double[] CD = new double[]{0.0, 6.0, 40.0, 44.0, 110.0, 120.0, 135.0, 300.0, 316.0, 500.0, 560.0, 640.0};
    private static final double[] CDROP = new double[]{0.0, 0.0, 20.0, 36.0, 76.0, 70.0, 80.0, 230.0, 230.0, 420.0, 424.0, 390.0};
@@ -73,6 +75,14 @@ public final class Mountain {
    private final double twinW;
    private final double dipX;
    private final double dipZ;
+   /** Cliff bands on the open faces: how strongly they cut in, how tall a band is, and how much of it is wall. */
+   private final double wallAmp;
+   private final double wallBand;
+   private final double wallRise;
+   /** One side of the massif is fuller and steeper at its foot than the other. */
+   private final double asym;
+   private final double asymA;
+   private final double spurAmp;
    public int n;
    public double[] px;
    public double[] pz;
@@ -128,7 +138,7 @@ public final class Mountain {
       this.cx = (int)((double)((long)cellX * 4096L) + margin + span * Noise.unit(Noise.mix(seed + 3L)));
       this.cz = (int)((double)((long)cellZ * 4096L) + margin + span * Noise.unit(Noise.mix(seed + 4L)));
       double ra = rnd(seed, 0);
-      int arch = ra < 0.34 ? 0 : (ra < 0.58 ? 1 : (ra < 0.8 ? 2 : 3));
+      int arch = ra < 0.22 ? 0 : (ra < 0.4 ? 1 : (ra < 0.54 ? 2 : (ra < 0.68 ? 3 : (ra < 0.85 ? 4 : 5))));
       this.archetype = arch;
       this.palette = (int)(rnd(seed, 1) * 4.0);
       double u1 = rnd(seed, 2);
@@ -143,7 +153,32 @@ public final class Mountain {
       double tr;
       double ge;
       double so;
-      if (arch == 1) {
+      double wa;
+      double sp = 1.0;
+      if (arch == 4) {
+         // Big walls: a bulky massif that falls away in tall cliffs between benches.
+         ridges = 4;
+         fp = 1.55 + 0.35 * u2;
+         rw = 0.7 + 0.25 * u3;
+         na = 0.9;
+         tr = 1.4;
+         ge = 0.6 + 0.3 * u4;
+         so = (u1 - 0.5) * 40.0;
+         rexpAdd = 0.3;
+         wa = 1.0;
+      } else if (arch == 5) {
+         // Sawtooth: many thin crests with deep-cut faces between them.
+         ridges = 6;
+         fp = 2.5 + 0.5 * u2;
+         rw = 0.5 + 0.15 * u3;
+         na = 1.4;
+         tr = 1.2;
+         ge = 0.6 + 0.3 * u4;
+         so = 10.0 + 25.0 * u1;
+         rexpAdd = 0.25;
+         wa = 0.75;
+         sp = 1.7;
+      } else if (arch == 1) {
          ridges = 4 + (u1 < 0.3 ? 1 : 0);
          fp = 2.9 + 0.5 * u2;
          rw = 0.6 + 0.2 * u3;
@@ -152,6 +187,7 @@ public final class Mountain {
          ge = 0.5 + 0.3 * u4;
          so = 15.0 + 30.0 * u1;
          rexpAdd = 0.5;
+         wa = 0.85;
       } else if (arch == 2) {
          ridges = 5 + (u1 < 0.5 ? 1 : 0);
          fp = 1.6 + 0.3 * u2;
@@ -161,6 +197,7 @@ public final class Mountain {
          ge = 1.6 + 0.5 * u4;
          so = -45.0 + 20.0 * u2;
          rexpAdd = 0.8;
+         wa = 0.3;
       } else if (arch == 3) {
          ridges = 4 + (u1 < 0.4 ? 1 : 0);
          fp = 2.1 + 0.4 * u2;
@@ -169,6 +206,7 @@ public final class Mountain {
          tr = 1.1;
          ge = 0.9 + 0.3 * u4;
          so = (u1 - 0.5) * 50.0;
+         wa = 0.6;
       } else {
          ridges = 4 + (int)(u1 * 2.0);
          fp = 2.2 + 0.4 * u2;
@@ -177,7 +215,15 @@ public final class Mountain {
          tr = 1.0;
          ge = 0.8 + 0.4 * u4;
          so = (u3 - 0.5) * 40.0;
+         wa = 0.55;
       }
+
+      this.wallAmp = Math.min(1.0, wa * (0.7 + 0.6 * rnd(seed, 20)));
+      this.wallBand = (48.0 + 70.0 * rnd(seed, 21)) * Math.max(0.6, Math.min(1.2, this.H / 1300.0));
+      this.wallRise = 0.55 + 0.25 * rnd(seed, 22);
+      this.asym = 0.25 + 0.5 * rnd(seed, 23);
+      this.asymA = rnd(seed, 24) * Math.PI * 2.0;
+      this.spurAmp = sp * (0.7 + 0.7 * rnd(seed, 25));
 
       this.nr = ridges;
       this.facePow = fp;
@@ -371,7 +417,8 @@ public final class Mountain {
 
          double inv = d < 1.0 ? 0.0 : 1.0 / d;
          double dirN = Noise.perlin(this.seed + 13L, dx * inv * 1.7, dz * inv * 1.7);
-         double face = Math.pow(1.0 - u, this.facePow + 0.5 * dirN * clamp01(u * 4.0));
+         double lean = free > 0.0 ? free * this.asym * Math.cos(Math.atan2(dz, dx) - this.asymA) : 0.0;
+         double face = Math.pow(1.0 - u, Math.max(1.2, this.facePow + 0.5 * dirN * clamp01(u * 4.0) + lean));
          double m = 0.0;
          if (dx * this.vdx + dz * this.vdz > 0.0) {
             m = sstep(1.0 - Math.abs(dz * this.vdx - dx * this.vdz) / (0.32 * d + 1.0));
@@ -389,7 +436,7 @@ public final class Mountain {
             double spur = ridged(Noise.perlin(this.seed + 35L, dx * inv * 3.3 + 1.1 * u, dz * inv * 3.3 - 1.1 * u));
             double rib = ridged(Noise.perlin(this.seed + 38L, dx / (0.11 * this.R), dz / (0.11 * this.R)));
             double env = sstep(u / 0.22) * (1.0 - u);
-            hf += free * this.H * env * (0.15 * (spur - 0.3) + 0.045 * (rib - 0.3) * (0.4 + spur));
+            hf += free * this.H * env * this.spurAmp * (0.15 * (spur - 0.3) + 0.045 * (rib - 0.3) * (0.4 + spur));
             if (hf < 0.0) {
                hf = 0.0;
             }
@@ -465,6 +512,10 @@ public final class Mountain {
                * clamp01(d / (200.0 * this.sc));
          }
 
+         if (c.free > 0.0) {
+            h += this.walls(x, z, alt, d, c);
+         }
+
          double dx = c.wx;
          double dz = c.wz;
          double inv = 1.0 / Math.max(1.0, d);
@@ -475,6 +526,29 @@ public final class Mountain {
 
          return h * clamp01((1.0 - c.u) * 8.0);
       }
+   }
+
+   /**
+    * Cliff bands: the slope is redrawn as benches with walls between them. A bench takes most of the run and little
+    * of the rise, so the rest stands up as rock too steep to walk. The bands follow the bedding, come and go across
+    * the face and differ in height from one mountain to the next.
+    */
+   private double walls(int x, int z, double alt, double d, Mountain.Col c) {
+      double patch = 0.16 * this.R;
+      double on = sstep((Noise.fbm(this.seed + 44L, (double)x / patch, (double)z / patch, 2) + 0.55 * this.wallAmp - 0.1) / 0.3);
+      double a = on * this.wallAmp * c.free * clamp01(d / (200.0 * this.sc)) * clamp01((1.0 - c.u) * 6.0);
+      if (a <= 0.01) {
+         return 0.0;
+      }
+
+      double band = this.wallBand * (1.0 + 0.1 * Noise.perlin(this.seed + 45L, (double)x / (0.3 * this.R), (double)z / (0.3 * this.R)));
+      double t = (alt + 0.7 * this.strataShift(x, z) + 16.0 * Noise.perlin(this.seed + 46L, (double)x / 48.0, (double)z / 48.0)) / band;
+      double f = t - Math.floor(t);
+      // Some walls are sheer, others broken by ledges.
+      double run = 0.035 + 0.05 * clamp01(0.5 + Noise.perlin(this.seed + 47L, (double)x / 120.0, (double)z / 120.0));
+      double bench = 1.0 - this.wallRise;
+      double g = f < 1.0 - run ? f * bench / (1.0 - run) : bench + (f - (1.0 - run)) * this.wallRise / run;
+      return (g - f) * band * a;
    }
 
    private static long key(int chunkX, int chunkZ) {

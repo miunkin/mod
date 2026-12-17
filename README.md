@@ -45,6 +45,21 @@ tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
 
+## What changed in 1.10.0
+
+- **Bare-handed climbing**: holds now show, and can be taken, with an empty hand; an Ice Axe is no longer needed
+  to start a climb on rock. A bare hand sees and holds rock only, so ice and snow still need a pick. Away from the
+  mountains, empty hands show holds only at arm's length.
+- **Walls must be read**: rock is no longer evenly covered in holds. Crack lines run up a wall and peter out,
+  breaks cross it, and blank slab lies between, so going straight up usually dead-ends and the line has to be
+  found by linking features. Holds are marked from further away (7 blocks) so a line can be read from below.
+- **Cliff bands**: the open faces are cut into benches with tall, near-vertical rock walls between them. How
+  strong, how high and how sheer they are differs from mountain to mountain.
+- **More kinds of mountain**: two new characters, the Big-wall massif and the Sawtooth crest, and every mountain
+  now has a steeper and a gentler side and its own strength of buttresses. Mountains in chunks generated before
+  this version keep their old shape; the unexplored parts take the new one, with a seam where they meet.
+- Fixed: chests, furnaces and other blocks that open are no longer treated as climbable wall.
+
 ## What changed in 1.9.0
 
 - **Hold quality**: some holds are loose (about one in five on rock, one in seven on ice, more on snow). They are

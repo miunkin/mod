@@ -42,6 +42,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -57,8 +58,8 @@ import org.joml.Vector3f;
 /** The climber's side of the wall: the two mouse buttons, the marks on the holds and the arms in first person. */
 public final class ClimbView {
    private static final ResourceLocation JACKET = ClientSetup.id("textures/models/armor/down_jacket_layer_1.png");
-   /** Holds are marked out to this distance from the eye. */
-   private static final double SHOWN = 4.2;
+   /** How far off holds are marked: far enough to read a line up the wall before committing to it. */
+   private static final double SHOWN = 7.0;
    private static final double ROPE_WIDTH = 0.022;
    private static final float FP_WIDE = 0.42F;
    private static final float FP_LOW = 0.5F;
@@ -66,12 +67,13 @@ public final class ClimbView {
    private static final float FP_THIN = 0.72F;
    private final List<Anchor> near = new ArrayList<>();
    private Anchor aim;
+   private double range = SHOWN;
    private final boolean[] held = new boolean[2];
    private final int[] clickTick = {-1, -1};
    private final boolean[] clickResult = new boolean[2];
 
    private static boolean active(LocalPlayer p) {
-      return !p.isSpectator() && (ClientState.grip[0] != null || ClientState.grip[1] != null || MountainEvents.holdsAxe(p));
+      return !p.isSpectator() && (ClientState.grip[0] != null || ClientState.grip[1] != null || Climbing.canStart(p));
    }
 
    void tick(Minecraft mc, LocalPlayer p) {
@@ -94,12 +96,16 @@ public final class ClimbView {
       } else {
          Level level = p.level();
          this.aim = Anchor.aimed(level, p.getEyePosition(), p.getLookAngle(), Climbing.AIM);
-         if (p.tickCount % 2 == 0) {
+         // Empty hands away from the mountains are mostly not climbing: show only what is at arm's length there.
+         boolean keen = ClientState.grip[0] != null || ClientState.grip[1] != null || MountainEvents.holdsAxe(p);
+         double shown = keen || ClientState.on ? SHOWN : 3.0;
+         if (p.tickCount % (keen ? 4 : 8) == 0 || shown != this.range) {
+            this.range = shown;
             this.near.clear();
             Vec3 eye = p.getEyePosition();
             BlockPos c = BlockPos.containing(eye);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            int r = Mth.ceil(SHOWN);
+            int r = Mth.ceil(shown);
 
             for (int dx = -r; dx <= r; dx++) {
                for (int dy = -r; dy <= r; dy++) {
@@ -107,10 +113,14 @@ public final class ClimbView {
                      pos.set(c.getX() + dx, c.getY() + dy, c.getZ() + dz);
                      if (!level.getBlockState(pos).isAir()) {
                         for (Direction face : Direction.Plane.HORIZONTAL) {
-                           for (int slot = 0; slot < 2; slot++) {
-                              Anchor a = Anchor.get(level, pos, face, slot);
-                              if (a != null && !Climbing.broken(level, a) && a.point().distanceToSqr(eye) < SHOWN * SHOWN) {
-                                 this.near.add(a);
+                           // Only what a hand could take with what it carries: bare fingers do not see holds in ice.
+                           int kind = Anchor.kind(level, pos, face);
+                           if (kind != Anchor.NONE && Climbing.usable(p, kind)) {
+                              for (int slot = 0; slot < 2; slot++) {
+                                 Anchor a = Anchor.get(level, pos, face, slot);
+                                 if (a != null && !Climbing.broken(level, a) && a.point().distanceToSqr(eye) < shown * shown) {
+                                    this.near.add(a);
+                                 }
                               }
                            }
                         }
@@ -140,7 +150,9 @@ public final class ClimbView {
       // The game asks more than once in a tick while a button is down; answer every time, act once.
       if (this.clickTick[arm] != p.tickCount) {
          this.clickTick[arm] = p.tickCount;
-         this.clickResult[arm] = Climbing.click(p, arm, !this.held[arm]);
+         // A blow aimed at a creature is a blow, not a reach for the wall behind it.
+         boolean fight = Climbing.hands(p) == 0 && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY;
+         this.clickResult[arm] = !fight && Climbing.click(p, arm, !this.held[arm]);
       }
 
       if (this.clickResult[arm]) {
@@ -308,7 +320,7 @@ public final class ClimbView {
          boolean reach = shoulder.distanceTo(at) <= Climbing.REACH;
          boolean aimed = a.equals(this.aim);
          boolean gripped = a.equals(ClientState.grip[0]) || a.equals(ClientState.grip[1]);
-         float fade = Mth.clamp((float)((SHOWN - at.distanceTo(eye)) / 1.2), 0.0F, 1.0F);
+         float fade = Mth.clamp((float)((this.range - at.distanceTo(eye)) / 1.2), 0.0F, 1.0F);
          float alpha = (gripped ? 1.0F : (aimed ? 0.95F : (reach ? 0.9F : 0.4F))) * fade;
          // Loose holds show duller and browner: they bear a quick pull, not a rest.
          boolean loose = a.life(p.level()) > 0;
