@@ -4,10 +4,10 @@
    "id": "megamountain:ice_axe"
   },
   "title": {
-   "text": "Because It's There"
+   "translate": "advancement.megamountain.base_camp.title"
   },
   "description": {
-   "text": "Arrive at the Base Camp of a Mega Mountain"
+   "translate": "advancement.megamountain.base_camp.description"
   },
   "frame": "task",
   "show_toast": true,

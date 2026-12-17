@@ -4,10 +4,10 @@
    "id": "megamountain:summit_flag"
   },
   "title": {
-   "text": "Top of the World"
+   "translate": "advancement.megamountain.summit.title"
   },
   "description": {
-   "text": "Plant a Summit Flag on the summit of a Mega Mountain"
+   "translate": "advancement.megamountain.summit.description"
   },
   "frame": "challenge",
   "show_toast": true,
