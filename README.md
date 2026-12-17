@@ -37,6 +37,14 @@ climbable for a fraction of the effort.
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
 
+## What changed in 1.7.0
+
+- **Expedition gear** is rebuilt as worn equipment rather than recoloured armor: a baffled down suit with a
+  collar, zip, chest pocket and cuffs; a climbing harness with gear loops, carabiners and an ice screw; double
+  boots with gaiters and strapped crampons with front points; wrap-around goggles; an oxygen mask with a hose,
+  regulator and a bottle on the back; and helmets with vents and a headlamp. Models and textures are generated
+  by `tools/gear/build.py`, which also renders previews.
+
 ## What changed in 1.6.0
 
 - **Crevasse Ladder**: a craftable aluminium ladder that bridges gaps up to six blocks wide. Use it on the rim
