@@ -37,6 +37,17 @@ climbable for a fraction of the effort.
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
 
+## What changed in 1.6.0
+
+- **Crevasse Ladder**: a craftable aluminium ladder that bridges gaps up to six blocks wide. Use it on the rim
+  and the whole span is laid to the far side, one ladder per block; remove a section or a rim and the span
+  comes down. The expedition has already rigged fixed ladders where the normal route crosses open crevasses.
+- **Avalanches** are events in the world rather than effects on one player: the slab cracks at a snowy crown
+  uphill, lets go after a warning, runs down the fall line as a wall of snow and stops on the runout. Everyone
+  in the path is caught, anyone beside it watches it pass. Flat ground no longer avalanches.
+- **Rockfall and icefall** break off a real cliff above you: dust and pebbles trickle from the lip first, then
+  the mountain's own blocks come away, fall, and bounce on down the slope. With no wall above, nothing falls.
+
 ## What changed in 1.5.0
 
 - **Mountains**: massifs are no longer radial pinwheels. Ridges meander, open faces carry buttresses and

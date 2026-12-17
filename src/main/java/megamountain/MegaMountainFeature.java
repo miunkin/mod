@@ -448,6 +448,24 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
                      if (c.crev > 0) {
                         if (c.lid) {
                            put(chunk, sections, null, lx, c.lidY, lz, POWDER, maxBuild);
+                        } else if (c.trail && c.td <= 0.9 && c.ti >= 0) {
+                           int a = Math.max(0, c.ti - 2);
+                           int b = Math.min(m.n - 1, c.ti + 2);
+                           boolean alongX = Math.abs(m.px[b] - m.px[a]) > Math.abs(m.pz[b] - m.pz[a]);
+                           put(
+                              chunk,
+                              sections,
+                              null,
+                              lx,
+                              c.lidY,
+                              lz,
+                              ModBlocks.CREVASSE_LADDER
+                                 .get()
+                                 .defaultBlockState()
+                                 .setValue(LadderBridgeBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z)
+                                 .setValue(LadderBridgeBlock.FIXED, true),
+                              maxBuild
+                           );
                         }
                      } else if (!c.trail && c.camp < 0 && c.ti >= m.ridgeStart && c.td > 1.5 && c.td <= 4.3 && c.side * m.leeSign > 0.0) {
                         int crestY = m.ty[c.ti];

@@ -409,6 +409,9 @@ public final class ModItems {
          }
    );
    public static final DeferredItem<Item> RADIO = ITEMS.register("radio", () -> new ModItems.DescribedBlock(ModBlocks.RADIO.get()));
+   public static final DeferredItem<Item> CREVASSE_LADDER = ITEMS.register(
+      "crevasse_ladder", () -> new LadderBridgeBlock.LadderItem(ModBlocks.CREVASSE_LADDER.get())
+   );
    public static final DeferredItem<Item> STOVE = ITEMS.register("stove", () -> new ModItems.DescribedBlock(ModBlocks.STOVE.get()));
    public static final DeferredItem<Item> TENT = ITEMS.register(
       "tent",

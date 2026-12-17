@@ -102,7 +102,7 @@ public class MountainEvents {
       return t;
    }
 
-   private static DamageSource source(ServerLevel level, String name) {
+   static DamageSource source(ServerLevel level, String name) {
       return new DamageSource(
          level.registryAccess()
             .registryOrThrow(Registries.DAMAGE_TYPE)
@@ -184,7 +184,7 @@ public class MountainEvents {
       p.displayClientMessage(Component.translatable("message.megamountain.summit_halfway").withStyle(ChatFormatting.GOLD), false);
    }
 
-   private static boolean holdsAxe(Player p) {
+   static boolean holdsAxe(Player p) {
       return p.getMainHandItem().is(ModItems.ICE_AXE.get()) || p.getOffhandItem().is(ModItems.ICE_AXE.get());
    }
 
@@ -307,8 +307,6 @@ public class MountainEvents {
 
          if (s.mountain != null) {
             ServerLevel level = player.serverLevel();
-            this.avalanche(player, s, level);
-            this.rockfall(player, s, level);
             if (s.cold > 0) {
                int step = 2 + (player.tickCount % Math.max(1, 12 >> s.cold) == 0 ? 1 : 0);
                player.setTicksFrozen(Math.min(player.getTicksRequiredToFreeze() + 2, player.getTicksFrozen() + step));
@@ -427,147 +425,47 @@ public class MountainEvents {
       }
    }
 
-   private static boolean snowy(BlockState st) {
+   static boolean snowy(BlockState st) {
       return st.is(Blocks.SNOW_BLOCK) || st.is(Blocks.POWDER_SNOW) || st.is(Blocks.SNOW);
    }
 
-   private static boolean icy(BlockState st) {
+   static boolean icy(BlockState st) {
       return st.is(Blocks.ICE) || st.is(Blocks.PACKED_ICE) || st.is(Blocks.BLUE_ICE);
    }
 
-   private void startAvalanche(ServerPlayer p, MountainEvents.State s, MountainEvents.Site t) {
-      s.avX = t.dx;
-      s.avZ = t.dz;
+   private boolean startAvalanche(ServerPlayer p, MountainEvents.State s, MountainEvents.Site t) {
+      double dx = t.dx;
+      double dz = t.dz;
       if (t.steep < 0.05) {
          double a = p.getRandom().nextDouble() * Math.PI * 2.0;
-         s.avX = Math.cos(a);
-         s.avZ = Math.sin(a);
+         dx = Math.cos(a);
+         dz = Math.sin(a);
       }
 
-      s.avalancheIn = 55;
-      s.avCaught = false;
-      s.cooldown = 90;
-      p.playNotifySound(ModSounds.AVALANCHE.get(), SoundSource.AMBIENT, 1.0F, 1.0F);
-      PacketDistributor.sendToPlayer(p, new Net.Cue(0, 0.0F, 0.0F));
-      p.displayClientMessage(Component.translatable("message.megamountain.avalanche_warning").withStyle(ChatFormatting.RED), true);
-   }
-
-   private void avalanche(ServerPlayer p, MountainEvents.State s, ServerLevel level) {
-      if (s.avalancheIn > 0) {
-         if (--s.avalancheIn == 0) {
-            s.avalancheTicks = 110;
-            PacketDistributor.sendToPlayer(p, new Net.Cue(1, (float)s.avX, (float)s.avZ));
-         }
-      } else if (s.avalancheTicks > 0) {
-         s.avalancheTicks--;
-         RandomSource r = p.getRandom();
-         if (s.avalancheTicks % 2 == 0) {
-            level.sendParticles(ParticleTypes.SNOWFLAKE, p.getX() - s.avX * 3.0, p.getY() + 1.2, p.getZ() - s.avZ * 3.0, 40, 4.0, 1.6, 4.0, 0.3);
-            level.sendParticles(ParticleTypes.CLOUD, p.getX() - s.avX * 2.0, p.getY() + 0.8, p.getZ() - s.avZ * 2.0, 10, 3.5, 1.0, 3.5, 0.2);
-         }
-
-         if (s.avalancheTicks % 4 == 0) {
-            BlockPos pos = BlockPos.containing(
-               p.getX() - s.avX * (4.0 + r.nextDouble() * 6.0) + (r.nextDouble() - 0.5) * 9.0,
-               p.getY() + 3.0 + r.nextDouble() * 4.0,
-               p.getZ() - s.avZ * (4.0 + r.nextDouble() * 6.0) + (r.nextDouble() - 0.5) * 9.0
-            );
-            if (level.isEmptyBlock(pos)) {
-               FallingBlockEntity slab = FallingBlockEntity.fall(level, pos, Blocks.SNOW_BLOCK.defaultBlockState());
-               slab.setDeltaMovement(s.avX * 0.9, -0.15, s.avZ * 0.9);
-               slab.dropItem = false;
-               if (r.nextInt(5) != 0) {
-                  slab.disableDrop();
-               }
-
-               slab.hurtMarked = true;
-            }
-         }
-
-         boolean out = p.isCreative() || p.isSpectator() || !level.canSeeSky(p.blockPosition().above());
-         if (!out) {
-            s.avCaught = true;
-            p.connection.aboveGroundTickCount = 0;
-            boolean arrest = p.isShiftKeyDown() && holdsAxe(p);
-            if (s.avalancheTicks % 2 == 0) {
-               double f = arrest ? 0.07 : 0.36;
-               p.setDeltaMovement(s.avX * f, -0.2, s.avZ * f);
-               p.hurtMarked = true;
-            }
-
-            if (s.avalancheTicks % 20 == 10) {
-               p.hurt(source(level, "avalanche"), (arrest ? 1.0F : 3.0F) * Config.harm());
-            }
-
-            if (arrest && s.avalancheTicks % 20 == 0) {
-               p.displayClientMessage(Component.translatable("message.megamountain.self_arrest").withStyle(ChatFormatting.YELLOW), true);
-            }
-         }
-
-         if (s.avalancheTicks <= 0 && p.isAlive()) {
-            if (!s.avCaught) {
-               p.displayClientMessage(Component.translatable("message.megamountain.avalanche_passed").withStyle(ChatFormatting.GREEN), true);
-            } else if (!p.isShiftKeyDown() || !holdsAxe(p)) {
-               for (int dy = 0; dy <= 1; dy++) {
-                  BlockPos pos = p.blockPosition().above(dy);
-                  if (level.getBlockState(pos).canBeReplaced()) {
-                     level.setBlock(pos, Blocks.POWDER_SNOW.defaultBlockState(), 3);
-                  }
-               }
-
-               p.setTicksFrozen(p.getTicksRequiredToFreeze());
-               p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0, false, false, false));
-               p.displayClientMessage(Component.translatable("message.megamountain.buried").withStyle(ChatFormatting.RED), true);
-            }
-
-            if (s.avCaught) {
-               award(p, "avalanche");
-            }
-         }
+      if (!Hazards.avalanche(p.serverLevel(), p, dx, dz)) {
+         return false;
+      } else {
+         s.cooldown = 90;
+         return true;
       }
    }
 
-   private void startRockfall(ServerPlayer p, MountainEvents.State s, boolean ice) {
-      s.rockIn = 22;
-      s.rockIce = ice;
-      s.rockAt = p.blockPosition();
-      s.cooldown = 40;
-      p.playNotifySound(ModSounds.CRACK.get(), SoundSource.AMBIENT, 1.0F, ice ? 1.15F : 0.8F);
-      PacketDistributor.sendToPlayer(p, new Net.Cue(2, 0.0F, 0.0F));
-      p.displayClientMessage(
-         Component.translatable(ice ? "message.megamountain.icefall" : "message.megamountain.rockfall").withStyle(ChatFormatting.RED), true
-      );
+   private boolean startRockfall(ServerPlayer p, MountainEvents.State s, boolean ice) {
+      boolean started = Hazards.rockfall(p.serverLevel(), p, s.mountain, ice);
+      s.cooldown = started ? 40 : 20;
+      return started;
    }
 
-   private void rockfall(ServerPlayer p, MountainEvents.State s, ServerLevel level) {
-      if (s.impactIn > 0 && --s.impactIn == 0 && s.rockAt != null) {
-         level.playSound(null, s.rockAt, ModSounds.ROCKFALL.get(), SoundSource.AMBIENT, 1.4F, s.rockIce ? 1.2F : 0.9F);
+   @SubscribeEvent
+   public void onLevelTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+      if (event.getLevel() instanceof ServerLevel level) {
+         Hazards.tick(level);
       }
+   }
 
-      if (s.rockIn > 0 && --s.rockIn <= 0 && s.rockAt != null) {
-         RandomSource r = p.getRandom();
-         BlockState[] kinds = s.rockIce
-            ? new BlockState[]{Blocks.PACKED_ICE.defaultBlockState(), Blocks.BLUE_ICE.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState()}
-            : new BlockState[]{Blocks.COBBLESTONE.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.ANDESITE.defaultBlockState()};
-         int count = 7 + r.nextInt(5);
-
-         for (int i = 0; i < count; i++) {
-            BlockPos pos = s.rockAt.offset(r.nextInt(7) - 3, 13 + r.nextInt(9), r.nextInt(7) - 3);
-            if (level.isEmptyBlock(pos) && level.canSeeSky(pos)) {
-               FallingBlockEntity rock = FallingBlockEntity.fall(level, pos, kinds[r.nextInt(kinds.length)]);
-               rock.setHurtsEntities(2.0F, 9);
-               rock.dropItem = false;
-               if (r.nextInt(4) != 0) {
-                  rock.disableDrop();
-               }
-
-               rock.setDeltaMovement((r.nextDouble() - 0.5) * 0.1, -0.3, (r.nextDouble() - 0.5) * 0.1);
-               rock.hurtMarked = true;
-            }
-         }
-
-         s.impactIn = 24;
-      }
+   @SubscribeEvent
+   public void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+      Hazards.clear();
    }
 
    private void hazards(ServerPlayer player, MountainEvents.State s, ServerLevel level, Mountain m, Weather w, long time) {
@@ -589,7 +487,7 @@ public class MountainEvents {
          double moved = s.moved;
          double mvx = s.mvx;
          double mvz = s.mvz;
-         if (t.col.crev > 0 && t.col.lid && Math.abs(feet.getY() - t.col.lidY) <= 1 && moved > 0.3 && r.nextInt(crampons ? 3 : 2) == 0) {
+         if (t.col.crev > 0 && t.col.lid && !(under.getBlock() instanceof LadderBridgeBlock) && Math.abs(feet.getY() - t.col.lidY) <= 1 && moved > 0.3 && r.nextInt(crampons ? 3 : 2) == 0) {
             boolean broke = false;
 
             for (int dx = -1; dx <= 1; dx++) {
@@ -631,7 +529,7 @@ public class MountainEvents {
             );
          }
 
-         if (s.cooldown <= 0 && s.avalancheIn <= 0 && s.avalancheTicks <= 0 && s.rockIn <= 0 && s.exposed) {
+         if (s.cooldown <= 0 && s.exposed && !Hazards.avalancheNear(player)) {
             if (y > (double)(snowline(m) + 10)
                && t.steep >= 0.45
                && t.steep <= 1.45
@@ -1237,15 +1135,14 @@ public class MountainEvents {
          src.sendFailure(Component.translatable("command.megamountain.not_on_mountain"));
          return 0;
       } else {
-         switch (what) {
-            case "avalanche":
-               this.startAvalanche(player, s, site(s.mountain, player.getBlockX(), player.getBlockZ(), player.getBlockY()));
-               break;
-            case "rockfall":
-               this.startRockfall(player, s, false);
-               break;
-            default:
-               this.startRockfall(player, s, true);
+         boolean started = switch (what) {
+            case "avalanche" -> this.startAvalanche(player, s, site(s.mountain, player.getBlockX(), player.getBlockZ(), player.getBlockY()));
+            case "rockfall" -> this.startRockfall(player, s, false);
+            default -> this.startRockfall(player, s, true);
+         };
+         if (!started) {
+            src.sendFailure(Component.translatable("command.megamountain.nothing_to_fall"));
+            return 0;
          }
 
          return 1;
@@ -1478,14 +1375,5 @@ public class MountainEvents {
       int risk;
       int cooldown = 30;
       long warnedSlot = -1L;
-      int avalancheIn;
-      int avalancheTicks;
-      double avX;
-      double avZ;
-      boolean avCaught;
-      int rockIn;
-      int impactIn;
-      boolean rockIce;
-      BlockPos rockAt;
    }
 }

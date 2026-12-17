@@ -207,7 +207,7 @@
   "message.megamountain.spent": "Vous êtes à bout - reposez-vous",
   "message.megamountain.avalanche_warning": "AVALANCHE ! Mettez-vous à l'abri, ou accroupissez-vous avec votre piolet",
   "message.megamountain.self_arrest": "Auto-arrêt - tenez bon !",
-  "message.megamountain.avalanche_passed": "L'avalanche gronde dehors",
+  "message.megamountain.avalanche_passed": "L'avalanche passe en grondant",
   "message.megamountain.buried": "Vous êtes enseveli - dégagez-vous !",
   "message.megamountain.icefall": "GLACE ! Elle se détache au-dessus de vous - courez !",
   "message.megamountain.rockfall": "PIERRES ! Des rochers dévalent - courez !",
@@ -269,7 +269,7 @@
   "guide.megamountain.1": "Les avalanches tuent plus d'alpinistes que tout le reste. Les pentes se chargent pendant les chutes de neige et les blizzards et le restent ensuite, surtout quand le vent suit la neige. Vérifiez le risque sur votre altimètre, restez sur le rocher et les arêtes, et si l'une survient : mettez-vous sous un toit, ou accroupissez-vous avec votre piolet pour vous auto-arrêter.",
   "guide.megamountain.2": "Les chutes viennent en second. Vos bras se fatiguent sur une paroi (la barre au-dessus de votre barre d'inventaire), plus vite en air raréfié et dans la tempête. Enfoncez des pitons, pendez-vous à côté pour vous reposer, et portez une corde d'escalade : elle s'accroche seule à chaque piton posé et retient une chute.",
   "guide.megamountain.3": "La glace et la pierre tombent quand le soleil réchauffe la face. Traversez la cascade de séracs et passez sous les falaises la nuit ou tôt le matin. Si vous entendez un craquement, bougez.",
-  "guide.megamountain.4": "Les glaciers cachent des crevasses sous des ponts de neige qui cèdent sans prévenir. Restez sur la trace, restez encordé.",
+  "guide.megamountain.4": "Les glaciers cachent des crevasses sous des ponts de neige qui cèdent sans prévenir. Restez sur la trace, restez encordé. L'expédition a posé des échelles là où le sentier franchit des crevasses ouvertes ; emportez des échelles de crevasse pour les autres.",
   "guide.megamountain.5": "Les blizzards arrivent avec une minute de préavis. Des grottes-abris sont creusées dans le flanc de la montagne le long de la voie, chacune signalée par un cairn avec une lanterne et abritant un feu. Une tente, un surplomb ou un trou creusé dans la neige comptent aussi.",
   "guide.megamountain.6": "Votre corps s'adapte lentement à l'altitude. Montez haut, puis reposez-vous ou dormez plus bas : dans un camp, une grotte, ou votre propre tente, qui contient un sac de couchage. L'altimètre indique jusqu'où vous êtes acclimaté. Personne ne s'acclimate à la zone de la mort au-dessus du col : respirez avec un masque à oxygène et ne vous attardez pas.",
   "guide.megamountain.7": "L'effort vous fatigue tout au long de la journée et seuls le repos ou le sommeil vous rendent des forces. Buvez : l'air raréfié déshydrate. Un réchaud fait fondre la neige dans un thermos ou une bouteille, et la nourriture froide passe mal en altitude.",
@@ -298,5 +298,11 @@
   "megamountain.configuration.difficulty.tooltip": "Difficulté de la montagne : CASUAL, STANDARD ou EXPEDITION. Se règle aussi en jeu avec /megamountain difficulty.",
   "megamountain.configuration.difficulty.CASUAL": "Décontractée",
   "megamountain.configuration.difficulty.STANDARD": "Standard",
-  "megamountain.configuration.difficulty.EXPEDITION": "Expédition"
+  "megamountain.configuration.difficulty.EXPEDITION": "Expédition",
+  "block.megamountain.crevasse_ladder": "Échelle de crevasse",
+  "block.megamountain.crevasse_ladder.desc": "À utiliser au bord d'un vide pour le franchir, jusqu'à %s blocs. Une section par bloc ; cassez une section pour récupérer tout le pont.",
+  "message.megamountain.ladder.no_gap": "Aucun vide à franchir ici",
+  "message.megamountain.ladder.no_far_side": "Pas de bord opposé à moins de %s blocs",
+  "message.megamountain.ladder.need": "Ce vide demande %s sections d'échelle",
+  "command.megamountain.nothing_to_fall": "Il n'y a ni falaise ni glace au-dessus de vous, ou une avalanche est déjà en cours"
 }

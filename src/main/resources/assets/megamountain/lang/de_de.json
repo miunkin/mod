@@ -207,7 +207,7 @@
   "message.megamountain.spent": "Du bist am Ende - ruh dich aus",
   "message.megamountain.avalanche_warning": "LAWINE! Geh in Deckung oder schleiche mit deinem Eispickel",
   "message.megamountain.self_arrest": "Selbstrettungsbremse - halt dich fest!",
-  "message.megamountain.avalanche_passed": "Die Lawine donnert draußen vorbei",
+  "message.megamountain.avalanche_passed": "Die Lawine donnert vorbei",
   "message.megamountain.buried": "Du bist verschüttet - grab dich frei!",
   "message.megamountain.icefall": "EIS! Es bricht über dir ab - lauf!",
   "message.megamountain.rockfall": "STEIN! Felsbrocken stürzen herab - lauf!",
@@ -269,7 +269,7 @@
   "guide.megamountain.1": "Lawinen töten mehr Bergsteiger als alles andere. Hänge laden sich bei Schneefall und Schneestürmen auf und bleiben danach geladen, am schlimmsten, wenn Wind auf Schnee folgt. Prüfe die Gefahr am Höhenmesser, halte dich an Fels und Grate, und wenn eine kommt: Geh unter ein Dach oder schleiche mit deinem Eispickel zur Selbstrettung.",
   "guide.megamountain.2": "Stürze kommen an zweiter Stelle. Deine Arme ermüden an der Wand (die Leiste über deiner Schnellleiste), in dünner Luft und bei Sturm schneller. Schlage Felshaken, hänge dich zum Ausruhen daneben und trage ein Kletterseil: Es hängt sich selbst an jeden gesetzten Felshaken und fängt einen Sturz ab.",
   "guide.megamountain.3": "Eis und Stein stürzen ab, wenn die Sonne die Wand erwärmt. Durchquere den Eisbruch und gehe unter Felswänden nachts oder früh am Morgen. Wenn du ein Knacken hörst: weg hier.",
-  "guide.megamountain.4": "Gletscher verbergen Spalten unter Schneebrücken, die ohne Vorwarnung einbrechen. Bleib auf dem Weg, bleib angeseilt.",
+  "guide.megamountain.4": "Gletscher verbergen Spalten unter Schneebrücken, die ohne Vorwarnung einbrechen. Bleib auf dem Weg, bleib angeseilt. Wo der Pfad offene Spalten quert, hat die Expedition Leitern verlegt; für andere nimm Spaltenleitern mit.",
   "guide.megamountain.5": "Schneestürme kündigen sich eine Minute vorher an. Schutzhöhlen sind entlang der Route in den Hang gehauen, jede mit einem Steinmann samt Laterne markiert und mit einem Feuer. Ein Zelt, ein Überhang oder ein in den Schnee gegrabenes Loch zählt ebenfalls.",
   "guide.megamountain.6": "Dein Körper gewöhnt sich nur langsam an die Höhe. Steige hoch, ruhe oder schlafe dann tiefer: in einem Lager, einer Höhle oder deinem eigenen Zelt mit Schlafsack. Der Höhenmesser zeigt, bis wohin du gewöhnt bist. An die Todeszone über dem Sattel gewöhnt sich niemand: Atme durch eine Sauerstoffmaske und verweile nicht.",
   "guide.megamountain.7": "Arbeit ermüdet dich im Lauf des Tages, und nur Ruhe oder Schlaf geben die Kraft zurück. Trinke: Dünne Luft trocknet aus. Ein Kocher schmilzt Schnee in eine Thermoskanne oder Flasche, und kaltes Essen liegt in der Höhe schwer im Magen.",
@@ -298,5 +298,11 @@
   "megamountain.configuration.difficulty.tooltip": "Wie schwer der Berg ist: CASUAL, STANDARD oder EXPEDITION. Auch im Spiel mit /megamountain difficulty einstellbar.",
   "megamountain.configuration.difficulty.CASUAL": "Entspannt",
   "megamountain.configuration.difficulty.STANDARD": "Normal",
-  "megamountain.configuration.difficulty.EXPEDITION": "Expedition"
+  "megamountain.configuration.difficulty.EXPEDITION": "Expedition",
+  "block.megamountain.crevasse_ladder": "Spaltenleiter",
+  "block.megamountain.crevasse_ladder.desc": "Am Rand einer Lücke benutzen, um sie zu überbrücken, bis zu %s Blöcke. Ein Segment pro Block; ein Segment abbauen, um die ganze Brücke zurückzubekommen.",
+  "message.megamountain.ladder.no_gap": "Hier gibt es keine Lücke zu überbrücken",
+  "message.megamountain.ladder.no_far_side": "Kein gegenüberliegender Rand innerhalb von %s Blöcken",
+  "message.megamountain.ladder.need": "Diese Lücke braucht %s Leitersegmente",
+  "command.megamountain.nothing_to_fall": "Über dir ist weder Fels noch Eis, das abbrechen könnte, oder es läuft bereits eine Lawine"
 }

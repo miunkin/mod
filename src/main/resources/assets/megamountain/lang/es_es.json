@@ -207,7 +207,7 @@
   "message.megamountain.spent": "Estás agotado - descansa",
   "message.megamountain.avalanche_warning": "¡AVALANCHA! Ponte a cubierto o agáchate con tu piolet",
   "message.megamountain.self_arrest": "Autodetención - ¡agárrate!",
-  "message.megamountain.avalanche_passed": "La avalancha truena fuera",
+  "message.megamountain.avalanche_passed": "La avalancha pasa de largo con estruendo",
   "message.megamountain.buried": "Estás sepultado - ¡sal cavando!",
   "message.megamountain.icefall": "¡HIELO! Se desprende sobre ti - ¡corre!",
   "message.megamountain.rockfall": "¡ROCAS! Caen piedras - ¡corre!",
@@ -269,7 +269,7 @@
   "guide.megamountain.1": "Las avalanchas matan a más escaladores que cualquier otra cosa. Las laderas se cargan durante las nevadas y ventiscas y siguen cargadas después, sobre todo cuando el viento sigue a la nieve. Mira el peligro en tu altímetro, mantente en roca y crestas, y si llega una: ponte bajo un techo, o agáchate con tu piolet para autodetenerte.",
   "guide.megamountain.2": "Las caídas son lo segundo. Tus brazos se cansan en una pared (la barra sobre tu barra de objetos) y más rápido en aire enrarecido y con tormenta. Clava clavos, cuélgate junto a uno para descansar y lleva una cuerda de escalada: se engancha sola a cada clavo que pongas y frena una caída.",
   "guide.megamountain.3": "El hielo y las piedras caen cuando el sol calienta la pared. Cruza la cascada de hielo y pasa bajo los acantilados de noche o a primera hora. Cuando oigas un crujido, muévete.",
-  "guide.megamountain.4": "Los glaciares ocultan grietas bajo puentes de nieve que ceden sin aviso. Sigue el sendero y mantente encordado.",
+  "guide.megamountain.4": "Los glaciares ocultan grietas bajo puentes de nieve que ceden sin aviso. Sigue el sendero y mantente encordado. La expedición ha tendido escaleras donde la senda cruza grietas abiertas; lleva escaleras para grietas para las demás.",
   "guide.megamountain.5": "Las ventiscas llegan con un minuto de aviso. Hay cuevas refugio talladas en la ladera a lo largo de la ruta, cada una marcada con un hito con farol y con una hoguera dentro. Una tienda, un saliente o un agujero cavado en la nieve también sirven.",
   "guide.megamountain.6": "Tu cuerpo se adapta despacio a la altitud. Sube alto y luego descansa o duerme más abajo: en un campamento, una cueva o tu propia tienda, que lleva un saco de dormir. El altímetro muestra hasta dónde estás aclimatado. Nadie se aclimata a la zona de la muerte sobre el collado: respira con una máscara de oxígeno y no te demores.",
   "guide.megamountain.7": "El esfuerzo te cansa durante el día y solo el descanso o el sueño lo devuelven. Bebe: el aire enrarecido te deshidrata. Un hornillo derrite nieve en un termo o una botella, y la comida fría sienta mal en altura.",
@@ -298,5 +298,11 @@
   "megamountain.configuration.difficulty.tooltip": "Qué tan dura es la montaña: CASUAL, STANDARD o EXPEDITION. También se ajusta en el juego con /megamountain difficulty.",
   "megamountain.configuration.difficulty.CASUAL": "Relajada",
   "megamountain.configuration.difficulty.STANDARD": "Estándar",
-  "megamountain.configuration.difficulty.EXPEDITION": "Expedición"
+  "megamountain.configuration.difficulty.EXPEDITION": "Expedición",
+  "block.megamountain.crevasse_ladder": "Escalera para grietas",
+  "block.megamountain.crevasse_ladder.desc": "Úsala en el borde de un hueco para tender un puente de hasta %s bloques. Una sección por bloque; rompe cualquier sección para recuperar todo el puente.",
+  "message.megamountain.ladder.no_gap": "Aquí no hay ningún hueco que salvar",
+  "message.megamountain.ladder.no_far_side": "No hay borde opuesto a menos de %s bloques",
+  "message.megamountain.ladder.need": "Este hueco necesita %s secciones de escalera",
+  "command.megamountain.nothing_to_fall": "No hay pared ni hielo sobre ti que pueda caer, o ya hay un alud en marcha"
 }

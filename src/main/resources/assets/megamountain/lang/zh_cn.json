@@ -207,7 +207,7 @@
   "message.megamountain.spent": "你筋疲力尽——休息一下",
   "message.megamountain.avalanche_warning": "雪崩！快找掩护，或手持冰镐潜行自救",
   "message.megamountain.self_arrest": "冰镐制动——抓紧！",
-  "message.megamountain.avalanche_passed": "雪崩在外面轰鸣而过",
+  "message.megamountain.avalanche_passed": "雪崩轰鸣而过",
   "message.megamountain.buried": "你被埋住了——快挖出来！",
   "message.megamountain.icefall": "冰！头顶的冰正在崩落——快躲开！",
   "message.megamountain.rockfall": "落石！石块正在坠落——快躲开！",
@@ -269,7 +269,7 @@
   "guide.megamountain.1": "雪崩夺走的登山者比任何其他事故都多。山坡在降雪和暴风雪期间积聚雪荷载，并在之后保持不稳定，风紧随降雪而来时最危险。用高度计查看危险等级，沿岩石和山脊行进，若雪崩来袭：躲到顶棚下，或手持冰镐潜行制动自救。",
   "guide.megamountain.2": "坠落排在第二位。你在岩壁上手臂会疲劳（物品栏上方的那条槽），在稀薄空气和风暴中疲劳更快。敲入岩钉，悬挂在岩钉旁休息，并携带攀登绳：它会自动挂在你放置的每个岩钉上，并在坠落时接住你。",
   "guide.megamountain.3": "太阳晒暖山面时，冰和石头会落下。在夜间或清晨穿越冰瀑、经过悬崖下方。听到裂响时，快走。",
-  "guide.megamountain.4": "冰川的雪桥下藏着冰裂缝，雪桥会毫无征兆地断裂。沿着路径走，保持结组。",
+  "guide.megamountain.4": "冰川的雪桥下藏着冰裂缝，雪桥会毫无征兆地断裂。沿着路径走，保持结组。探险队已在路线跨越敞开冰裂缝之处架好梯子；其余的需自带冰裂缝梯。",
   "guide.megamountain.5": "暴风雪来临前只有一分钟的预警。沿路线的山坡上凿有避难洞穴，每个都以带灯笼的石堆标记，里面生有篝火。帐篷、岩檐或在雪中挖的洞也算。",
   "guide.megamountain.6": "你的身体适应高海拔很慢。先爬高，再到较低处休息或睡觉：营地、山洞，或你自带睡袋的帐篷。高度计会显示你能适应到多高。没有人能适应垭口以上的死亡地带：戴氧气面罩呼吸，切勿逗留。",
   "guide.megamountain.7": "劳作会让你白天不断疲劳，只有休息或睡眠才能恢复。多喝水：稀薄的空气会让你脱水。炉子可以把雪融进保温壶或瓶子，而冷食在高处很难消化。",
@@ -298,5 +298,11 @@
   "megamountain.configuration.difficulty.tooltip": "山的难度：CASUAL、STANDARD 或 EXPEDITION。也可在游戏中用 /megamountain difficulty 设置。",
   "megamountain.configuration.difficulty.CASUAL": "休闲",
   "megamountain.configuration.difficulty.STANDARD": "标准",
-  "megamountain.configuration.difficulty.EXPEDITION": "远征"
+  "megamountain.configuration.difficulty.EXPEDITION": "远征",
+  "block.megamountain.crevasse_ladder": "冰裂缝梯",
+  "block.megamountain.crevasse_ladder.desc": "在缺口边缘使用即可架桥，最长%s格。每格消耗一节；破坏任意一节即可收回整座桥。",
+  "message.megamountain.ladder.no_gap": "这里没有需要架桥的缺口",
+  "message.megamountain.ladder.no_far_side": "%s格内没有对岸",
+  "message.megamountain.ladder.need": "这个缺口需要%s节梯子",
+  "command.megamountain.nothing_to_fall": "你上方没有可崩落的岩壁或冰，或者雪崩已在进行"
 }

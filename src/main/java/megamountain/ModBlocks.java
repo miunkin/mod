@@ -112,6 +112,10 @@ public final class ModBlocks {
    public static final DeferredBlock<ModBlocks.StoveBlock> STOVE = BLOCKS.register(
       "stove", () -> new ModBlocks.StoveBlock(Properties.of().mapColor(MapColor.METAL).strength(0.8F).noOcclusion().lightLevel(s -> 9).sound(SoundType.METAL))
    );
+   public static final DeferredBlock<LadderBridgeBlock> CREVASSE_LADDER = BLOCKS.register(
+      "crevasse_ladder",
+      () -> new LadderBridgeBlock(Properties.of().mapColor(MapColor.METAL).strength(0.6F).noOcclusion().sound(SoundType.METAL).pushReaction(PushReaction.DESTROY))
+   );
    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPINDRIFT = PARTICLES.register("spindrift", () -> new SimpleParticleType(false));
 
    private ModBlocks() {
