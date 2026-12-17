@@ -139,14 +139,32 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
             Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState(),
             Blocks.TERRACOTTA.defaultBlockState(),
             Blocks.YELLOW_TERRACOTTA.defaultBlockState()
+      },
+      {
+            Blocks.BASALT.defaultBlockState(),
+            Blocks.SMOOTH_BASALT.defaultBlockState(),
+            Blocks.BLACKSTONE.defaultBlockState(),
+            TUFF,
+            Blocks.BASALT.defaultBlockState(),
+            DEEPSLATE,
+            Blocks.SMOOTH_BASALT.defaultBlockState(),
+            TUFF,
+            Blocks.BLACKSTONE.defaultBlockState(),
+            Blocks.BASALT.defaultBlockState(),
+            TUFF,
+            Blocks.SMOOTH_BASALT.defaultBlockState()
       }
    };
    private static final BlockState[][] BAND = new BlockState[][]{
       {SANDSTONE, YELLOW},
       {CALCITE, Blocks.WHITE_TERRACOTTA.defaultBlockState()},
       {TUFF, ANDESITE},
-      {Blocks.WHITE_TERRACOTTA.defaultBlockState(), Blocks.RED_TERRACOTTA.defaultBlockState()}
+      {Blocks.WHITE_TERRACOTTA.defaultBlockState(), Blocks.RED_TERRACOTTA.defaultBlockState()},
+      {TUFF, Blocks.RED_TERRACOTTA.defaultBlockState()}
    };
+   private static final BlockState BLACKSTONE = Blocks.BLACKSTONE.defaultBlockState();
+   private static final BlockState MAGMA = Blocks.MAGMA_BLOCK.defaultBlockState();
+   private static final BlockState LAVA = Blocks.LAVA.defaultBlockState();
    private static final BlockState WATER = Blocks.WATER.defaultBlockState();
    private static final BlockState ICE = Blocks.ICE.defaultBlockState();
    private static final BlockState SPRUCE_LOG = Blocks.SPRUCE_LOG.defaultBlockState();
@@ -380,6 +398,27 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
                         subDepth = 3;
                      }
 
+                     if (m.archetype == Mountain.A_VOLCANO && c.camp < 0) {
+                        // A volcano is ash, cinders and old lava: no soil above the trees, and warm bare ground in the crater.
+                        if (c.vent || c.lava > 0) {
+                           topS = c.vent || r100 < 40 ? MAGMA : BLACKSTONE;
+                           subS = BLACKSTONE;
+                           subDepth = 4;
+                           iceD = 0;
+                        } else if (c.hot) {
+                           topS = r100 < 6 ? MAGMA : (r100 < 45 ? BLACKSTONE : (r100 < 75 ? exposed : TUFF));
+                           subS = exposed;
+                           subDepth = 2;
+                           iceD = 0;
+                        } else if (top > vegline && !c.trail) {
+                           if (topS == COBBLE || topS == MOSSY || topS == COARSE || topS == exposed && slope <= 2 && r100 % 2 == 0) {
+                              topS = r100 < 80 ? GRAVEL : TUFF;
+                           }
+
+                           subS = subS == STONE ? exposed : subS;
+                        }
+                     }
+
                      int from = Math.max(floor + 1, minBuild);
                      int band = Integer.MIN_VALUE;
                      BlockState bandRock = STONE;
@@ -416,6 +455,12 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
                         }
 
                         put(chunk, sections, heightmaps, lx, c.water, lz, c.frozen ? ICE : WATER, maxBuild);
+                     }
+
+                     if (c.lava > top) {
+                        for (int y = top + 1; y <= c.lava; y++) {
+                           put(chunk, sections, y == c.lava ? heightmaps : null, lx, y, lz, LAVA, maxBuild);
+                        }
                      }
 
                      if (topS == GRASS && c.camp < 0 && !c.trail && slope <= 1 && r100 >= 70 && top + 1 < maxBuild) {
@@ -761,7 +806,7 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
    }
 
    private static void buildSectionSign(WorldGenLevel level, ChunkPos cp, Mountain.Section s) {
-      int h = s.type() >= 1 && s.type() <= 4 ? s.type() : 5;
+      int h = s.type() >= 1 && s.type() <= 4 || s.type() == Mountain.S_WALL ? s.type() : 5;
       textSign(
          level,
          cp,
@@ -1038,6 +1083,19 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
             prayerFlags(level, cp, k, -8);
             post(level, cp, k, 7, 1, 2, LANTERN);
             sign(level, cp, m, k, 1, -1);
+            // What the mountain is like, for whoever walks in without having asked.
+            List<String> dangers = m.peril.dangers();
+            textSign(
+               level,
+               cp,
+               k.x() - 1,
+               k.y() + 1,
+               k.z() - 1,
+               Component.translatable("sign.megamountain.danger"),
+               Component.translatable("grade.megamountain." + m.peril.grade()),
+               dangers.isEmpty() ? Component.empty() : Component.translatable(dangers.get(0)),
+               dangers.size() < 2 ? Component.empty() : Component.translatable(dangers.get(1))
+            );
             break;
          case 1:
             tent(level, cp, k, -3, 4, -1, orange, null, CAMP_LOOT, random);

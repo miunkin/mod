@@ -353,7 +353,7 @@ public final class ModItems {
                      return InteractionResult.FAIL;
                   }
 
-                  double dist = Math.hypot((double)pos.getX() + 0.5 - (double)m.cx, (double)pos.getZ() + 0.5 - (double)m.cz);
+                  double dist = Math.hypot((double)pos.getX() + 0.5 - (double)m.sx, (double)pos.getZ() + 0.5 - (double)m.sz);
                   if (!(dist > 7.0) && pos.getY() >= m.peakY - 3) {
                      if (level.getBlockState(pos).canBeReplaced() && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
                         level.setBlock(

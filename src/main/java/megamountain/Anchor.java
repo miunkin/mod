@@ -110,7 +110,7 @@ public record Anchor(BlockPos pos, Direction face, int slot) {
     */
    public int life(BlockGetter level) {
       int kind = this.kind(level);
-      double share = kind == ICE ? 0.14 : (kind == ROCK ? 0.2 : 0.38);
+      double share = Peril.loose(level, this.pos, kind);
       double q = unit(hash(this.pos, this.face, this.slot), 3);
       return kind != NONE && q < share ? 50 + (int)(q / share * 90.0) : 0;
    }

@@ -35,7 +35,12 @@ public enum Weather {
          return f;
       } else {
          double r = Noise.unit(Noise.hash(m.seed + 777L, (int)(gameTime / 6000L), 3));
-         return r < 0.42 ? CLEAR : (r < 0.67 ? WIND : (r < 0.87 ? SNOW : BLIZZARD));
+         // A stormy mountain has fewer clear spells and more of its bad weather is snow and blizzard.
+         double s = Peril.storm(m);
+         double blizzard = Math.min(0.4, 0.13 * s);
+         double snow = 0.2 * (0.5 + 0.5 * s);
+         double clear = Math.max(0.15, 0.42 - 0.2 * (s - 1.0));
+         return r < clear ? CLEAR : (r >= 1.0 - blizzard ? BLIZZARD : (r >= 1.0 - blizzard - snow ? SNOW : WIND));
       }
    }
 

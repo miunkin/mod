@@ -51,6 +51,30 @@ public final class Mountains {
       return best;
    }
 
+   /** The nearest mountain of one kind, looked for further afield than the nearest of any. */
+   public static Mountain nearestOf(long seed, int x, int z, int maxBuild, Mountains.Params p, int cellRadius, int kind) {
+      int cx = Math.floorDiv(x, 4096);
+      int cz = Math.floorDiv(z, 4096);
+      Mountain best = null;
+      double bestD = Double.MAX_VALUE;
+
+      for (int i = -cellRadius; i <= cellRadius; i++) {
+         for (int j = -cellRadius; j <= cellRadius; j++) {
+            // Only the cells that hold the right kind are built.
+            if (Mountain.kindIn(seed, cx + i, cz + j, maxBuild, p) == kind) {
+               Mountain m = inCell(seed, cx + i, cz + j, maxBuild, p);
+               double d = m == null ? Double.MAX_VALUE : Math.hypot((double)(m.cx - x), (double)(m.cz - z));
+               if (d < bestD) {
+                  bestD = d;
+                  best = m;
+               }
+            }
+         }
+      }
+
+      return best;
+   }
+
    private static record Key(long seed, int cellX, int cellZ, int maxBuild, Mountains.Params params) {
    }
 
