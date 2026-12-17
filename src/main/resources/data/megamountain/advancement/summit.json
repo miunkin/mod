@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "megamountain:summit_flag"
+  },
+  "title": {
+   "text": "Top of the World"
+  },
+  "description": {
+   "text": "Plant a Summit Flag on the summit of a Mega Mountain"
+  },
+  "frame": "challenge",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": false
+ },
+ "criteria": {
+  "reached": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "megamountain:death_zone"
+}

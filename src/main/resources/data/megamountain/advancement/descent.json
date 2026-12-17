@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "megamountain:altimeter"
+  },
+  "title": {
+   "text": "The Summit Is Only Halfway"
+  },
+  "description": {
+   "text": "Walk back into Base Camp alive after planting your flag"
+  },
+  "frame": "challenge",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": false
+ },
+ "criteria": {
+  "reached": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "megamountain:summit"
+}

@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "minecraft:campfire"
+  },
+  "title": {
+   "text": "Any Port in a Storm"
+  },
+  "description": {
+   "text": "Get under cover during a blizzard"
+  },
+  "frame": "task",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": false
+ },
+ "criteria": {
+  "reached": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "megamountain:base_camp"
+}
