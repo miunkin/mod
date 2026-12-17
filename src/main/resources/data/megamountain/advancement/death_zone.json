@@ -4,10 +4,10 @@
    "id": "megamountain:oxygen_mask"
   },
   "title": {
-   "text": "Into the Death Zone"
+   "translate": "advancement.megamountain.death_zone.title"
   },
   "description": {
-   "text": "Climb above the Col, where the air is too thin to linger"
+   "translate": "advancement.megamountain.death_zone.description"
   },
   "frame": "goal",
   "show_toast": true,

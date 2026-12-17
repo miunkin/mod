@@ -4,10 +4,10 @@
    "id": "megamountain:tent"
   },
   "title": {
-   "text": "A Night Out"
+   "translate": "advancement.megamountain.bivouac.title"
   },
   "description": {
-   "text": "Pitch a Tent or dig a snow hole above the snowline"
+   "translate": "advancement.megamountain.bivouac.description"
   },
   "frame": "task",
   "show_toast": true,
