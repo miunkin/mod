@@ -145,7 +145,7 @@ public final class ModItems {
                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
             } else {
                if (!level.isClientSide) {
-                  player.displayClientMessage(Component.literal(ModItems.isMask(head) ? "Your mask is already full" : "Put on an Oxygen Mask first"), true);
+                  player.displayClientMessage(Component.translatable(ModItems.isMask(head) ? "message.megamountain.mask_full" : "message.megamountain.mask_needed"), true);
                }
 
                return InteractionResultHolder.fail(stack);
@@ -181,7 +181,7 @@ public final class ModItems {
             ItemStack stack = player.getItemInHand(hand);
             if (stack.getDamageValue() >= stack.getMaxDamage() - 1) {
                if (!level.isClientSide) {
-                  player.displayClientMessage(Component.literal("Empty - melt snow on a Stove to fill it"), true);
+                  player.displayClientMessage(Component.translatable("message.megamountain.thermos_empty"), true);
                }
 
                return InteractionResultHolder.fail(stack);
@@ -220,7 +220,7 @@ public final class ModItems {
                         ModItems.clipRope(player, ctx.getLevel(), ctx.getClickedPos());
                      } else {
                         player.displayClientMessage(
-                           Component.literal("A rope needs an anchor: clip it to a Piton or a post").withStyle(ChatFormatting.YELLOW), true
+                           Component.translatable("message.megamountain.rope_anchor").withStyle(ChatFormatting.YELLOW), true
                         );
                      }
                   }
@@ -246,7 +246,7 @@ public final class ModItems {
                   return InteractionResult.PASS;
                } else if (ModItems.pitonTarget(player) == null) {
                   if (!ctx.getLevel().isClientSide) {
-                     player.displayClientMessage(Component.literal("Drive pitons into the side of solid rock or ice"), true);
+                     player.displayClientMessage(Component.translatable("message.megamountain.piton_wall"), true);
                   }
 
                   return InteractionResult.FAIL;
@@ -344,7 +344,7 @@ public final class ModItems {
                      ? Mountains.at(level.getSeed(), pos.getX(), pos.getZ(), level.getMaxBuildHeight(), Config.params())
                      : null;
                   if (m == null) {
-                     player.displayClientMessage(Component.literal("This flag belongs on the summit of a Mega Mountain"), true);
+                     player.displayClientMessage(Component.translatable("message.megamountain.flag.wrong_place"), true);
                      return InteractionResult.FAIL;
                   }
 
@@ -384,9 +384,7 @@ public final class ModItems {
                            level.getServer()
                               .getPlayerList()
                               .broadcastSystemMessage(
-                                 Component.empty()
-                                    .append(player.getDisplayName())
-                                    .append(Component.literal(" planted a flag on the summit at Y=" + m.peakY + "!").withStyle(ChatFormatting.GOLD)),
+                                 Component.translatable("message.megamountain.flag.broadcast", player.getDisplayName(), m.peakY).withStyle(ChatFormatting.GOLD),
                                  false
                               );
                         }
@@ -394,12 +392,12 @@ public final class ModItems {
                         return InteractionResult.SUCCESS;
                      }
 
-                     player.displayClientMessage(Component.literal("Plant the flag on top of a solid block"), true);
+                     player.displayClientMessage(Component.translatable("message.megamountain.flag.solid"), true);
                      return InteractionResult.FAIL;
                   }
 
                   player.displayClientMessage(
-                     Component.literal("Not the summit yet: " + Math.max(0, m.peakY - pos.getY()) + " blocks to climb, " + (int)dist + " blocks away")
+                     Component.translatable("message.megamountain.flag.not_summit", Math.max(0, m.peakY - pos.getY()), (int)dist)
                         .withStyle(ChatFormatting.YELLOW),
                      true
                   );
@@ -431,7 +429,7 @@ public final class ModItems {
                   BlockPos pack = door.relative(away, 3);
                   if (!ModBlocks.TentBlock.pitch(level, pack, away.getOpposite())) {
                      player.displayClientMessage(
-                        Component.literal("No room: a tent needs level ground, one block wide and four long, clear ahead of you")
+                        Component.translatable("message.megamountain.tent.no_room")
                            .withStyle(ChatFormatting.YELLOW),
                         true
                      );
@@ -536,7 +534,7 @@ public final class ModItems {
                   level.playSound(null, c, ModSounds.SHOVEL_DIG.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
                   MountainEvents.spend(player, 35.0F);
                   MountainEvents.bivouac(player);
-                  player.displayClientMessage(Component.literal("Dug in. Cramped, but out of the wind.").withStyle(ChatFormatting.GREEN), true);
+                  player.displayClientMessage(Component.translatable("message.megamountain.snow_hole").withStyle(ChatFormatting.GREEN), true);
                   return stack;
                } else {
                   return stack;
@@ -570,13 +568,13 @@ public final class ModItems {
                   } else {
                      int hung = ModBlocks.RopeBlock.hang(level, anchor);
                      if (hung == 0) {
-                        player.displayClientMessage(Component.literal("No room below to hang a rope"), true);
+                        player.displayClientMessage(Component.translatable("message.megamountain.fixed_rope.no_room"), true);
                         return InteractionResult.FAIL;
                      } else {
                         ctx.getItemInHand().consume(1, player);
                         level.playSound(null, anchor, ModSounds.ROPE_UNCOIL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
                         player.displayClientMessage(
-                           Component.literal("Fixed " + hung + " blocks of rope. Push into the wall to climb, let go to abseil, sneak to stop.")
+                           Component.translatable("message.megamountain.fixed_rope.done", hung)
                               .withStyle(ChatFormatting.GREEN),
                            true
                         );
@@ -589,7 +587,7 @@ public final class ModItems {
                   }
                } else {
                   if (player != null && !level.isClientSide) {
-                     player.displayClientMessage(Component.literal("Hang a fixed rope from a Piton").withStyle(ChatFormatting.YELLOW), true);
+                     player.displayClientMessage(Component.translatable("message.megamountain.fixed_rope.hint").withStyle(ChatFormatting.YELLOW), true);
                   }
 
                   return InteractionResult.FAIL;
@@ -645,7 +643,7 @@ public final class ModItems {
          data.putLong("megamountain_anchor", pos.asLong());
          data.putString("megamountain_anchor_dim", level.dimension().location().toString());
          level.playSound(null, pos, ModSounds.ROPE_ANCHOR.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-         player.displayClientMessage(Component.literal("Clipped in - you are on belay within 48 blocks").withStyle(ChatFormatting.GREEN), true);
+         player.displayClientMessage(Component.translatable("message.megamountain.clipped_in").withStyle(ChatFormatting.GREEN), true);
          return true;
       }
    }
