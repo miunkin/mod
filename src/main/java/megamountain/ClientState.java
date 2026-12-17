@@ -35,6 +35,11 @@ public final class ClientState {
    public static boolean hung;
    /** Holds that broke off, and when (in milliseconds) they may be forgotten. */
    public static final java.util.Map<Anchor, Long> broken = new java.util.concurrent.ConcurrentHashMap<>();
+   /** Entity ids of the climbers in view with a Hiking Backpack on. */
+   public static final java.util.Set<Integer> packs = java.util.concurrent.ConcurrentHashMap.newKeySet();
+   /** Kilograms the local player carries, and the load they carry comfortably. */
+   public static volatile float load;
+   public static volatile float limit = Load.LIMIT;
    public static volatile float cap = 100.0F;
    public static volatile float water = 100.0F;
    public static float waterAlpha;
@@ -73,6 +78,16 @@ public final class ClientState {
       resting = p.resting();
       cap = p.cap();
       water = p.water();
+      load = p.load();
+      limit = p.limit();
+   }
+
+   public static void apply(Net.Pack p) {
+      if (p.on()) {
+         packs.add(p.entity());
+      } else {
+         packs.remove(p.entity());
+      }
    }
 
    public static void apply(Net.Belay p) {
@@ -148,6 +163,8 @@ public final class ClientState {
       remote.clear();
       belay.clear();
       broken.clear();
+      packs.clear();
+      load = 0.0F;
       ropeTop = null;
       hung = false;
    }

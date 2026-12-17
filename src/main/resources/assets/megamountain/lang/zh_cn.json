@@ -274,7 +274,7 @@
   "guide.megamountain.4": "冰川的雪桥下藏着冰裂缝，雪桥会毫无征兆地断裂。沿着路径走，保持结组。探险队已在路线跨越敞开冰裂缝之处架好梯子；其余的需自带冰裂缝梯。",
   "guide.megamountain.5": "暴风雪来临前只有一分钟的预警。沿路线的山坡上凿有避难洞穴，每个都以带灯笼的石堆标记，里面生有篝火。帐篷、岩檐或在雪中挖的洞也算。",
   "guide.megamountain.6": "你的身体适应高海拔很慢。先爬高，再到较低处休息或睡觉：营地、山洞，或你自带睡袋的帐篷。高度计会显示你能适应到多高。没有人能适应垭口以上的死亡地带：戴氧气面罩呼吸，切勿逗留。",
-  "guide.megamountain.7": "劳作会让你白天不断疲劳，只有休息或睡眠才能恢复。多喝水：稀薄的空气会让你脱水。炉子可以把雪融进保温壶或瓶子，而冷食在高处很难消化。",
+  "guide.megamountain.7": "劳作会让你白天不断疲劳，只有休息或睡眠才能恢复。多喝水：稀薄的空气会让你脱水。炉子可以把雪融进保温壶或瓶子，而冷食在高处很难消化。你携带的一切都有重量：18 千克以内没有代价，超过后手臂在岩壁上更快疲劳，在山上行走也会变慢。登山背包能让轻松携带的负重翻倍。把用不上的东西留在营地。",
   "guide.megamountain.8": "从岩钉上挂下固定绳，可以用很小的力气爬过一段绳距，下山时也可以沿它下降。水冰需要双手各持一把冰镐。攀岩头盔能挡下大部分从上方落下的东西。",
   "guide.megamountain.9": "大本营的电台会提供天气预报。据此选择你的登顶日。直到你回到大本营，攀登才算结束。",
   "megamountain.configuration.title": "巨峰",
@@ -310,5 +310,11 @@
   "message.megamountain.hold_broke": "支点崩落了！",
   "message.megamountain.piton_dull": "已扣挂——但岩钉敲入时声音发闷：岩质差，可能承受不住坠落",
   "message.megamountain.piton_ripped": "岩钉被拔出了！",
-  "message.megamountain.rope_out": "绳索用尽——你已失去保护"
+  "message.megamountain.rope_out": "绳索用尽——你已失去保护",
+  "item.megamountain.hiking_backpack": "登山背包",
+  "item.megamountain.hiking_backpack.desc": "只要在物品栏中任意位置，就背在背上。可轻松携带的负重翻倍，从 18 千克增至 36 千克。",
+  "hud.megamountain.load": "%1$s / %2$s 千克",
+  "tooltip.megamountain.weight": "%s 千克",
+  "megamountain.configuration.encumbrance": "负重",
+  "megamountain.configuration.encumbrance.tooltip": "负重超过 18 千克（背登山背包时为 36 千克）会使手臂在岩壁上更快疲劳，并减慢在山上的行走速度。"
 }

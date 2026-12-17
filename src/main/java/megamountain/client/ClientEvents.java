@@ -342,9 +342,35 @@ public class ClientEvents {
       }
    }
 
+   @SubscribeEvent
+   public void onTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+      ItemStack stack = event.getItemStack();
+      float w = megamountain.Load.weight(stack);
+      // Gear always says what it weighs; of the rest only what is worth a thought.
+      if (w >= 1.0F || w > 0.0F && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("megamountain")) {
+         event.getToolTip()
+            .add(Component.translatable("tooltip.megamountain.weight", String.format(java.util.Locale.ROOT, "%.1f", w)).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+      }
+   }
+
+   /** The load, left of the stamina bar: grey while comfortable, yellow to red and always shown once it is not. */
+   private static void drawLoad(GuiGraphics g, int x, int y, float alpha) {
+      float burden = megamountain.Load.burden(ClientState.load, ClientState.limit);
+      if (ClientState.load >= 0.5F) {
+         Component text = Component.translatable("hud.megamountain.load", Math.round(ClientState.load), Math.round(ClientState.limit));
+         int rgb = burden <= 0.0F ? 0xA0A8B0 : (burden < 0.5F ? 0xF6D062 : 0xFF8060);
+         var font = Minecraft.getInstance().font;
+         g.drawString(font, text, x - 6 - font.width(text), y - 2, (int)(alpha * 255.0F) << 24 | rgb, true);
+      }
+   }
+
    private static void drawStamina(GuiGraphics g, LocalPlayer player) {
       float alpha = ClientState.staminaAlpha;
       alpha = Math.max(alpha, ClientState.waterAlpha);
+      if (megamountain.Load.burden(ClientState.load, ClientState.limit) > 0.0F) {
+         alpha = 1.0F;
+      }
+
       if (!(alpha < 0.03F) && !player.isCreative() && !player.isSpectator()) {
          int w = 82;
          int x = g.guiWidth() / 2 - w / 2;
@@ -386,6 +412,7 @@ public class ClientEvents {
             }
          }
 
+         drawLoad(g, x, y, alpha);
          if (ClientState.resting > 0) {
             Component var10002 = Component.translatable(ClientState.resting == 2 ? "hud.megamountain.resting_rope" : "hud.megamountain.resting_piton");
             g.drawString(Minecraft.getInstance().font, var10002, x + w + 6, y - 2, a | 10478847, true);

@@ -274,7 +274,7 @@
   "guide.megamountain.4": "Los glaciares ocultan grietas bajo puentes de nieve que ceden sin aviso. Sigue el sendero y mantente encordado. La expedición ha tendido escaleras donde la senda cruza grietas abiertas; lleva escaleras para grietas para las demás.",
   "guide.megamountain.5": "Las ventiscas llegan con un minuto de aviso. Hay cuevas refugio talladas en la ladera a lo largo de la ruta, cada una marcada con un hito con farol y con una hoguera dentro. Una tienda, un saliente o un agujero cavado en la nieve también sirven.",
   "guide.megamountain.6": "Tu cuerpo se adapta despacio a la altitud. Sube alto y luego descansa o duerme más abajo: en un campamento, una cueva o tu propia tienda, que lleva un saco de dormir. El altímetro muestra hasta dónde estás aclimatado. Nadie se aclimata a la zona de la muerte sobre el collado: respira con una máscara de oxígeno y no te demores.",
-  "guide.megamountain.7": "El esfuerzo te cansa durante el día y solo el descanso o el sueño lo devuelven. Bebe: el aire enrarecido te deshidrata. Un hornillo derrite nieve en un termo o una botella, y la comida fría sienta mal en altura.",
+  "guide.megamountain.7": "El esfuerzo te cansa durante el día y solo el descanso o el sueño lo devuelven. Bebe: el aire enrarecido te deshidrata. Un hornillo derrite nieve en un termo o una botella, y la comida fría sienta mal en altura. Todo lo que llevas pesa: hasta 18 kg no cuesta nada, a partir de ahí los brazos se cansan antes en la pared y las piernas van más lentas en la montaña. Una mochila de montaña duplica lo que llevas con comodidad. Deja en el campamento lo que no necesites.",
   "guide.megamountain.8": "Cuelga una cuerda fija de un clavo para dejar un largo escalable con una fracción del esfuerzo y para bajarlo en rápel. El hielo de agua requiere un piolet en cada mano. Un casco de escalada desvía casi todo lo que cae de arriba.",
   "guide.megamountain.9": "La radio del campo base da el pronóstico. Elige tu día de cumbre según él. La ascensión no termina hasta que vuelves al campo base.",
   "megamountain.configuration.title": "Megamontañas",
@@ -310,5 +310,11 @@
   "message.megamountain.hold_broke": "¡El agarre se ha roto!",
   "message.megamountain.piton_dull": "Enganchado - pero el pitón sonó sordo: roca mala, puede no aguantar una caída",
   "message.megamountain.piton_ripped": "¡El pitón se ha arrancado!",
-  "message.megamountain.rope_out": "Fin de cuerda - ya no estás asegurado"
+  "message.megamountain.rope_out": "Fin de cuerda - ya no estás asegurado",
+  "item.megamountain.hiking_backpack": "Mochila de montaña",
+  "item.megamountain.hiking_backpack.desc": "La llevas a la espalda mientras esté en cualquier parte del inventario. Duplica la carga que llevas con comodidad, de 18 a 36 kg.",
+  "hud.megamountain.load": "%1$s / %2$s kg",
+  "tooltip.megamountain.weight": "%s kg",
+  "megamountain.configuration.encumbrance": "Carga",
+  "megamountain.configuration.encumbrance.tooltip": "Una carga de más de 18 kg (36 kg con mochila de montaña) cansa antes los brazos en la pared y ralentiza la marcha en la montaña."
 }

@@ -274,7 +274,7 @@
   "guide.megamountain.4": "Gletscher verbergen Spalten unter Schneebrücken, die ohne Vorwarnung einbrechen. Bleib auf dem Weg, bleib angeseilt. Wo der Pfad offene Spalten quert, hat die Expedition Leitern verlegt; für andere nimm Spaltenleitern mit.",
   "guide.megamountain.5": "Schneestürme kündigen sich eine Minute vorher an. Schutzhöhlen sind entlang der Route in den Hang gehauen, jede mit einem Steinmann samt Laterne markiert und mit einem Feuer. Ein Zelt, ein Überhang oder ein in den Schnee gegrabenes Loch zählt ebenfalls.",
   "guide.megamountain.6": "Dein Körper gewöhnt sich nur langsam an die Höhe. Steige hoch, ruhe oder schlafe dann tiefer: in einem Lager, einer Höhle oder deinem eigenen Zelt mit Schlafsack. Der Höhenmesser zeigt, bis wohin du gewöhnt bist. An die Todeszone über dem Sattel gewöhnt sich niemand: Atme durch eine Sauerstoffmaske und verweile nicht.",
-  "guide.megamountain.7": "Arbeit ermüdet dich im Lauf des Tages, und nur Ruhe oder Schlaf geben die Kraft zurück. Trinke: Dünne Luft trocknet aus. Ein Kocher schmilzt Schnee in eine Thermoskanne oder Flasche, und kaltes Essen liegt in der Höhe schwer im Magen.",
+  "guide.megamountain.7": "Arbeit ermüdet dich im Lauf des Tages, und nur Ruhe oder Schlaf geben die Kraft zurück. Trinke: Dünne Luft trocknet aus. Ein Kocher schmilzt Schnee in eine Thermoskanne oder Flasche, und kaltes Essen liegt in der Höhe schwer im Magen. Alles, was du trägst, wiegt etwas: Bis 18 kg kostet es nichts, darüber ermüden die Arme an der Wand schneller und die Beine werden am Berg langsamer. Ein Wanderrucksack verdoppelt, was du bequem trägst. Lass im Lager, was du nicht brauchst.",
   "guide.megamountain.8": "Hänge ein Fixseil an einen Felshaken, um eine Seillänge mit einem Bruchteil des Aufwands kletterbar zu machen und beim Abstieg abzuseilen. Wassereis erfordert einen Eispickel in jeder Hand. Ein Kletterhelm hält das meiste ab, was von oben fällt.",
   "guide.megamountain.9": "Das Funkgerät im Basislager liefert die Vorhersage. Wähle danach deinen Gipfeltag. Der Aufstieg ist erst vorbei, wenn du wieder im Basislager bist.",
   "megamountain.configuration.title": "Mega-Berge",
@@ -310,5 +310,11 @@
   "message.megamountain.hold_broke": "Der Griff ist ausgebrochen!",
   "message.megamountain.piton_dull": "Eingehängt - aber der Haken klang dumpf: schlechter Fels, er hält einen Sturz vielleicht nicht",
   "message.megamountain.piton_ripped": "Der Haken ist ausgerissen!",
-  "message.megamountain.rope_out": "Seil aus - du bist nicht mehr gesichert"
+  "message.megamountain.rope_out": "Seil aus - du bist nicht mehr gesichert",
+  "item.megamountain.hiking_backpack": "Wanderrucksack",
+  "item.megamountain.hiking_backpack.desc": "Sitzt auf dem Rücken, solange er irgendwo im Inventar liegt. Verdoppelt die Last, die du bequem trägst, von 18 auf 36 kg.",
+  "hud.megamountain.load": "%1$s / %2$s kg",
+  "tooltip.megamountain.weight": "%s kg",
+  "megamountain.configuration.encumbrance": "Traglast",
+  "megamountain.configuration.encumbrance.tooltip": "Eine Last über 18 kg (36 kg mit Wanderrucksack) ermüdet die Arme an der Wand schneller und verlangsamt das Gehen am Berg."
 }

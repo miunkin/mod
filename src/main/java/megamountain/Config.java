@@ -28,6 +28,10 @@ public final class Config {
          "Stamina: climbing tires the arms, faster in thin air and storms. Rest on the ground or hanging beside a Piton."
       )
       .define("stamina", true);
+   public static final BooleanValue ENCUMBRANCE = B.comment(
+         "Encumbrance: a load over 18 kg (36 kg with a Hiking Backpack) tires the arms faster on a wall and slows walking on a mountain."
+      )
+      .define("encumbrance", true);
    public static final BooleanValue HAZARDS = B.comment("Objective hazards: avalanches, rockfall, falling ice, collapsing snow bridges and slips on bare ice.")
       .define("objectiveHazards", true);
    public static final EnumValue<Config.Difficulty> DIFFICULTY = B.comment(

@@ -603,6 +603,7 @@ public final class ModItems {
             }
          }
    );
+   public static final DeferredItem<Item> HIKING_BACKPACK = ITEMS.register("hiking_backpack", () -> new ModItems.Described(new Properties().stacksTo(1)));
    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register(
       "main",
       () -> CreativeModeTab.builder()

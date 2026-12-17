@@ -45,6 +45,18 @@ tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
 
+## What changed in 1.11.0
+
+- **Encumbrance**: everything carried has a weight in kilograms. Expedition gear has its real weight (a Tent 4,
+  a Climbing Rope 3, a Crevasse Ladder 3, an Oxygen Canister 2.5 and so on, shown in the tooltip); of anything
+  else a full stack weighs 1 kg, of blocks 2 kg. What is worn counts half. Up to 18 kg nothing changes. Beyond
+  that, arms tire faster on a wall (up to 80% faster at twice the comfortable load) and, on a mountain, walking
+  slows (up to 35%). The load is shown left of the stamina bar, and stays on screen while you are over. The
+  `encumbrance` config option turns it off.
+- **Hiking Backpack**: a new item that doubles the comfortable load to 36 kg. It is worn while it is anywhere in
+  the inventory and is drawn on the climber's back. Crafted from leather, wool, string and a chest, and one lies in
+  every Base Camp chest. It adds no storage of its own.
+
 ## What changed in 1.10.0
 
 - **Bare-handed climbing**: holds now show, and can be taken, with an empty hand; an Ice Axe is no longer needed

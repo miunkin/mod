@@ -17,7 +17,7 @@ public final class Net {
    }
 
    public static void register(RegisterPayloadHandlersEvent event) {
-      PayloadRegistrar r = event.registrar("5");
+      PayloadRegistrar r = event.registrar("6");
       r.playToClient(Net.MountainSync.TYPE, Net.MountainSync.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Vitals.TYPE, Net.Vitals.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Cue.TYPE, Net.Cue.CODEC, (payload, ctx) -> ClientState.apply(payload));
@@ -25,6 +25,7 @@ public final class Net {
       r.playToServer(Net.Grip.TYPE, Net.Grip.CODEC, (payload, ctx) -> MountainEvents.grip(ctx.player(), payload));
       r.playToClient(Net.Belay.TYPE, Net.Belay.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.HoldBroke.TYPE, Net.HoldBroke.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.Pack.TYPE, Net.Pack.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToServer(Net.Catch.TYPE, Net.Catch.CODEC, (payload, ctx) -> megamountain.Belay.caught(ctx.player(), payload));
    }
 
@@ -80,6 +81,20 @@ public final class Net {
 
       @Override
       public Type<Net.Catch> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: whether a climber has a Hiking Backpack on, so it can be drawn on their back. */
+   public static record Pack(int entity, boolean on) implements CustomPacketPayload {
+      public static final Type<Net.Pack> TYPE = Net.key("pack");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Pack> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeVarInt(p.entity);
+         buf.writeBoolean(p.on);
+      }, buf -> new Net.Pack(buf.readVarInt(), buf.readBoolean()));
+
+      @Override
+      public Type<Net.Pack> type() {
          return TYPE;
       }
    }
@@ -141,7 +156,7 @@ public final class Net {
       }
    }
 
-   public static record Vitals(float stamina, boolean exhausted, int resting, float cap, float water) implements CustomPacketPayload {
+   public static record Vitals(float stamina, boolean exhausted, int resting, float cap, float water, float load, float limit) implements CustomPacketPayload {
       public static final Type<Net.Vitals> TYPE = Net.key("vitals");
       public static final StreamCodec<RegistryFriendlyByteBuf, Net.Vitals> CODEC = StreamCodec.of((buf, p) -> {
          buf.writeFloat(p.stamina);
@@ -149,7 +164,9 @@ public final class Net {
          buf.writeByte(p.resting);
          buf.writeFloat(p.cap);
          buf.writeFloat(p.water);
-      }, buf -> new Net.Vitals(buf.readFloat(), buf.readBoolean(), buf.readByte(), buf.readFloat(), buf.readFloat()));
+         buf.writeFloat(p.load);
+         buf.writeFloat(p.limit);
+      }, buf -> new Net.Vitals(buf.readFloat(), buf.readBoolean(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
 
       @Override
       public Type<Net.Vitals> type() {

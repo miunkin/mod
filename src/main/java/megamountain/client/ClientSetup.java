@@ -52,10 +52,18 @@ public final class ClientSetup {
          for (ClientSetup.Gear g : GEAR) {
             e.registerLayerDefinition(g.layer, g.definition);
          }
+
+         e.registerLayerDefinition(PackLayer.LAYER, PackLayer::definition);
       });
       bus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers e) -> {
          for (ClientSetup.Gear g : GEAR) {
             g.model = null;
+         }
+
+         for (net.minecraft.client.resources.PlayerSkin.Model skin : e.getSkins()) {
+            if (e.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) {
+               r.addLayer(new PackLayer(r, e.getEntityModels().bakeLayer(PackLayer.LAYER)));
+            }
          }
       });
       bus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(ModBlocks.SUMMIT_FLAG_ENTITY.get(), FlagRenderer::new));

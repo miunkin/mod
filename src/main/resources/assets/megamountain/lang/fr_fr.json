@@ -274,7 +274,7 @@
   "guide.megamountain.4": "Les glaciers cachent des crevasses sous des ponts de neige qui cèdent sans prévenir. Restez sur la trace, restez encordé. L'expédition a posé des échelles là où le sentier franchit des crevasses ouvertes ; emportez des échelles de crevasse pour les autres.",
   "guide.megamountain.5": "Les blizzards arrivent avec une minute de préavis. Des grottes-abris sont creusées dans le flanc de la montagne le long de la voie, chacune signalée par un cairn avec une lanterne et abritant un feu. Une tente, un surplomb ou un trou creusé dans la neige comptent aussi.",
   "guide.megamountain.6": "Votre corps s'adapte lentement à l'altitude. Montez haut, puis reposez-vous ou dormez plus bas : dans un camp, une grotte, ou votre propre tente, qui contient un sac de couchage. L'altimètre indique jusqu'où vous êtes acclimaté. Personne ne s'acclimate à la zone de la mort au-dessus du col : respirez avec un masque à oxygène et ne vous attardez pas.",
-  "guide.megamountain.7": "L'effort vous fatigue tout au long de la journée et seuls le repos ou le sommeil vous rendent des forces. Buvez : l'air raréfié déshydrate. Un réchaud fait fondre la neige dans un thermos ou une bouteille, et la nourriture froide passe mal en altitude.",
+  "guide.megamountain.7": "L'effort vous fatigue tout au long de la journée et seuls le repos ou le sommeil vous rendent des forces. Buvez : l'air raréfié déshydrate. Un réchaud fait fondre la neige dans un thermos ou une bouteille, et la nourriture froide passe mal en altitude. Tout ce que vous portez pèse : jusqu'à 18 kg, cela ne coûte rien ; au-delà, les bras fatiguent plus vite en paroi et les jambes ralentissent en montagne. Un sac à dos de randonnée double ce que vous portez sans gêne. Laissez au camp ce dont vous n'avez pas besoin.",
   "guide.megamountain.8": "Accrochez une corde fixe à un piton pour rendre une longueur grimpable avec une fraction de l'effort, et pour la descendre en rappel. La glace d'eau demande un piolet dans chaque main. Un casque d'escalade dévie la plupart de ce qui tombe d'en haut.",
   "guide.megamountain.9": "La radio du camp de base donne les prévisions. Choisissez votre jour de sommet d'après elles. L'ascension n'est pas finie tant que vous n'êtes pas revenu au camp de base.",
   "megamountain.configuration.title": "Méga-montagnes",
@@ -310,5 +310,11 @@
   "message.megamountain.hold_broke": "La prise a cassé !",
   "message.megamountain.piton_dull": "Encordé - mais le piton a sonné creux : mauvais rocher, il pourrait ne pas tenir une chute",
   "message.megamountain.piton_ripped": "Le piton s'est arraché !",
-  "message.megamountain.rope_out": "Bout de corde - vous n'êtes plus assuré"
+  "message.megamountain.rope_out": "Bout de corde - vous n'êtes plus assuré",
+  "item.megamountain.hiking_backpack": "Sac à dos de randonnée",
+  "item.megamountain.hiking_backpack.desc": "Porté sur le dos tant qu'il se trouve dans l'inventaire. Double la charge portée sans gêne, de 18 à 36 kg.",
+  "hud.megamountain.load": "%1$s / %2$s kg",
+  "tooltip.megamountain.weight": "%s kg",
+  "megamountain.configuration.encumbrance": "Charge",
+  "megamountain.configuration.encumbrance.tooltip": "Une charge de plus de 18 kg (36 kg avec un sac à dos de randonnée) fatigue plus vite les bras en paroi et ralentit la marche en montagne."
 }

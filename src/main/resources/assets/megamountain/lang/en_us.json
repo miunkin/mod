@@ -274,7 +274,7 @@
   "guide.megamountain.4": "Glaciers hide crevasses under snow bridges that break without warning. Stay on the trail, stay roped. The expedition has rigged ladders where the trail crosses open crevasses; carry Crevasse Ladders to bridge others.",
   "guide.megamountain.5": "Blizzards arrive with a minute's warning. Shelter caves are cut into the hillside along the route, each marked by a cairn with a lantern and holding a fire. A tent, an overhang or a hole dug in the snow also counts.",
   "guide.megamountain.6": "Your body adjusts to altitude slowly. Climb high, then rest or sleep lower down: a camp, a cave, or your own Tent, which has a sleeping bag in it. The Altimeter shows how high you are good for. Nobody adjusts to the death zone above the Col: breathe from an Oxygen Mask and do not linger.",
-  "guide.megamountain.7": "Work tires you through the day and only rest or sleep gives it back. Drink: thin air dries you out. A Stove melts snow into a Thermos or a bottle, and cold food sits badly up high.",
+  "guide.megamountain.7": "Work tires you through the day and only rest or sleep gives it back. Drink: thin air dries you out. A Stove melts snow into a Thermos or a bottle, and cold food sits badly up high. Everything you carry weighs something: up to 18 kg costs nothing, beyond that your arms tire faster on a wall and your legs slow on the mountain. A Hiking Backpack doubles what you carry comfortably. Leave what you do not need at camp.",
   "guide.megamountain.8": "Hang a Fixed Rope from a Piton to leave a pitch climbable for a fraction of the effort, and to abseil it on the way down. Water ice needs an Ice Axe in each hand. A Climbing Helmet turns most of what falls from above.",
   "guide.megamountain.9": "The radio at Base Camp gives the forecast. Pick your summit day by it. The climb is not over until you are back at Base Camp.",
   "megamountain.configuration.title": "Mega Mountains",
@@ -310,5 +310,11 @@
   "message.megamountain.hold_broke": "The hold broke off!",
   "message.megamountain.piton_dull": "Clipped in - but the piton went in dull: poor rock, it may not hold a fall",
   "message.megamountain.piton_ripped": "The piton ripped out!",
-  "message.megamountain.rope_out": "Out of rope - you are off belay"
+  "message.megamountain.rope_out": "Out of rope - you are off belay",
+  "item.megamountain.hiking_backpack": "Hiking Backpack",
+  "item.megamountain.hiking_backpack.desc": "Worn on your back while it is anywhere in your inventory. Doubles the load you carry comfortably, from 18 to 36 kg.",
+  "hud.megamountain.load": "%1$s / %2$s kg",
+  "tooltip.megamountain.weight": "%s kg",
+  "megamountain.configuration.encumbrance": "Encumbrance",
+  "megamountain.configuration.encumbrance.tooltip": "A load over 18 kg (36 kg with a Hiking Backpack) tires the arms faster on a wall and slows walking on a mountain."
 }

@@ -383,6 +383,7 @@ public class MountainEvents {
          MountainEvents.State s = state(player);
          climb(player, s);
          Belay.tick(player, s);
+         Load.tick(player, s);
          this.stamina(player, s);
          if (player.tickCount % 20 == 0) {
             this.refresh(player, s);
@@ -435,11 +436,13 @@ public class MountainEvents {
             + (p.hasEffect(ModItems.ALTITUDE_SICKNESS) ? 0.25F : 0.0F);
          cap = Math.min(100.0F - s.fatigue * 0.6F, s.water < 25.0F ? 60.0F : 100.0F);
          float recover = (1.0F - s.fatigue / 200.0F) * (s.water < 25.0F ? 0.5F : 1.0F);
+         // Every kilogram over a comfortable load hangs from the arms too.
+         float heavy = 1.0F + 0.8F * s.burden;
          s.resting = 0;
          float change;
          if (roped) {
             if (dy > 0.02) {
-               change = -0.07F * strain * Config.drain();
+               change = -0.07F * strain * heavy * Config.drain();
                s.worked = true;
             } else if (dy > -0.02) {
                change = 0.2F / strain * recover;
@@ -461,14 +464,14 @@ public class MountainEvents {
             }
 
             if (dy > 0.02) {
-               change = -(hold + 0.12F) * strain * Config.drain();
+               change = -(hold + 0.12F) * strain * heavy * Config.drain();
                p.causeFoodExhaustion(0.012F);
                s.worked = true;
             } else if (hands >= 2 && nearPiton(p)) {
                s.resting = 1;
                change = 0.32F / strain * recover;
             } else {
-               change = -(hold + (dy < -0.02 ? 0.02F : 0.0F)) * strain * Config.drain();
+               change = -(hold + (dy < -0.02 ? 0.02F : 0.0F)) * strain * heavy * Config.drain();
             }
          } else if (!p.onGround() && !p.isInWater() && !p.isPassenger() && !p.isSleeping()) {
             change = 0.08F;
@@ -506,13 +509,17 @@ public class MountainEvents {
                || s.resting != s.sentResting
                || Math.abs(cap - s.sentCap) > 0.5F
                || Math.abs(s.water - s.sentWater) > 0.5F
+               || Math.abs(s.carried - s.sentLoad) > 0.2F
+               || s.limit != s.sentLimit
          )) {
          s.sentStamina = s.stamina;
          s.sentExhausted = s.exhausted;
          s.sentResting = s.resting;
          s.sentCap = cap;
          s.sentWater = s.water;
-         PacketDistributor.sendToPlayer(p, new Net.Vitals(s.stamina, s.exhausted, s.resting, cap, s.water));
+         s.sentLoad = s.carried;
+         s.sentLimit = s.limit;
+         PacketDistributor.sendToPlayer(p, new Net.Vitals(s.stamina, s.exhausted, s.resting, cap, s.water, s.carried, s.limit));
       }
    }
 
@@ -1439,5 +1446,12 @@ public class MountainEvents {
       /** Ticks the rope is still known to be holding the climber. */
       int hung;
       int sentBelay;
+      /** Kilograms carried, the comfortable load, and how far over it the climber is (0 to 1). */
+      float carried;
+      float limit = Load.LIMIT;
+      float burden;
+      float sentLoad;
+      float sentLimit;
+      boolean pack;
    }
 }

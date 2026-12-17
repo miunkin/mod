@@ -152,6 +152,16 @@
    ]
   },
   {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "megamountain:hiking_backpack",
+     "weight": 1
+    }
+   ]
+  },
+  {
    "rolls": {
     "type": "minecraft:uniform",
     "min": 4,
