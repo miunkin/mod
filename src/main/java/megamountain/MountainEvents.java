@@ -19,6 +19,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.resources.ResourceKey;
@@ -63,20 +64,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class MountainEvents {
    private static final int SNOWLINE = 250;
    public static final int STRIKE_TICKS = 7;
-   private static final String[] COMPASS = new String[]{"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+   private static final String[] COMPASS = new String[]{"compass.megamountain.north", "compass.megamountain.north_east", "compass.megamountain.east", "compass.megamountain.south_east", "compass.megamountain.south", "compass.megamountain.south_west", "compass.megamountain.west", "compass.megamountain.north_west"};
    private static final WeakHashMap<ServerPlayer, MountainEvents.State> states = new WeakHashMap<>();
-   public static final String[] RISK = new String[]{"Low", "Considerable", "High"};
-   private static final String[] GUIDE = new String[]{
-      "Avalanches kill more climbers than anything else. Slopes load during snowfall and blizzards and stay loaded after, worst when wind follows snow. Check the danger on your Altimeter, keep to rock and ridges, and if one comes: get under a roof, or sneak with your Ice Axe to self-arrest.",
-      "Falls come second. Your arms tire on a wall (the bar above your hotbar) and tire faster in thin air and storms. Hammer in Pitons, hang beside one to rest, and carry a Climbing Rope: it clips itself to each Piton you place and catches a fall.",
-      "Ice and stone come down when the sun warms the face. Cross the icefall and walk under cliffs at night or early in the morning. When you hear a crack, move.",
-      "Glaciers hide crevasses under snow bridges that break without warning. Stay on the trail, stay roped.",
-      "Blizzards arrive with a minute's warning. Shelter caves are cut into the hillside along the route, each marked by a cairn with a lantern and holding a fire. A tent, an overhang or a hole dug in the snow also counts.",
-      "Your body adjusts to altitude slowly. Climb high, then rest or sleep lower down: a camp, a cave, or your own Tent, which has a sleeping bag in it. The Altimeter shows how high you are good for. Nobody adjusts to the death zone above the Col: breathe from an Oxygen Mask and do not linger.",
-      "Work tires you through the day and only rest or sleep gives it back. Drink: thin air dries you out. A Stove melts snow into a Thermos or a bottle, and cold food sits badly up high.",
-      "Hang a Fixed Rope from a Piton to leave a pitch climbable for a fraction of the effort, and to abseil it on the way down. Water ice needs an Ice Axe in each hand. A Climbing Helmet turns most of what falls from above.",
-      "The radio at Base Camp gives the forecast. Pick your summit day by it. The climb is not over until you are back at Base Camp."
-   };
+   public static final String[] RISK = new String[]{"risk.megamountain.low", "risk.megamountain.considerable", "risk.megamountain.high"};
+   private static final String[] GUIDE = new String[]{"guide.megamountain.1", "guide.megamountain.2", "guide.megamountain.3", "guide.megamountain.4", "guide.megamountain.5", "guide.megamountain.6", "guide.megamountain.7", "guide.megamountain.8", "guide.megamountain.9"};
+
+   private static Component duration(long seconds) {
+      return Component.translatable("message.megamountain.duration", seconds / 60L, seconds % 60L);
+   }
 
    private static MountainEvents.Site site(Mountain m, int x, int z, int y) {
       MountainEvents.Site t = new MountainEvents.Site();
@@ -186,7 +181,7 @@ public class MountainEvents {
 
    public static void summited(ServerPlayer p, Mountain m) {
       saved(p).putLong("summit", m.seed);
-      p.displayClientMessage(Component.literal("The summit is only halfway. Get back to Base Camp alive.").withStyle(ChatFormatting.GOLD), false);
+      p.displayClientMessage(Component.translatable("message.megamountain.summit_halfway").withStyle(ChatFormatting.GOLD), false);
    }
 
    private static boolean holdsAxe(Player p) {
@@ -369,7 +364,7 @@ public class MountainEvents {
             }
 
             if (p.tickCount % 50 == 0 && onIce(p) && !twoAxes(p)) {
-               p.displayClientMessage(Component.literal("Steep ice - you need an Ice Axe in each hand").withStyle(ChatFormatting.YELLOW), true);
+               p.displayClientMessage(Component.translatable("message.megamountain.steep_ice").withStyle(ChatFormatting.YELLOW), true);
             }
          } else if (!p.onGround() && !p.isInWater() && !p.isPassenger() && !p.isSleeping()) {
             change = 0.08F;
@@ -383,7 +378,7 @@ public class MountainEvents {
          if (s.stamina <= 0.0F && !s.exhausted) {
             s.exhausted = true;
             p.level().playSound(null, p.blockPosition(), ModSounds.PANT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-            p.displayClientMessage(Component.literal(wall ? "Your arms give out!" : "You are spent - rest").withStyle(ChatFormatting.RED), true);
+            p.displayClientMessage(Component.translatable(wall ? "message.megamountain.arms_out" : "message.megamountain.spent").withStyle(ChatFormatting.RED), true);
          }
 
          if (s.exhausted && s.stamina >= Math.min(30.0F, cap * 0.6F)) {
@@ -439,7 +434,7 @@ public class MountainEvents {
       s.cooldown = 90;
       p.playNotifySound(ModSounds.AVALANCHE.get(), SoundSource.AMBIENT, 1.0F, 1.0F);
       PacketDistributor.sendToPlayer(p, new Net.Cue(0, 0.0F, 0.0F));
-      p.displayClientMessage(Component.literal("AVALANCHE! Take cover, or sneak with your Ice Axe").withStyle(ChatFormatting.RED), true);
+      p.displayClientMessage(Component.translatable("message.megamountain.avalanche_warning").withStyle(ChatFormatting.RED), true);
    }
 
    private void avalanche(ServerPlayer p, MountainEvents.State s, ServerLevel level) {
@@ -490,13 +485,13 @@ public class MountainEvents {
             }
 
             if (arrest && s.avalancheTicks % 20 == 0) {
-               p.displayClientMessage(Component.literal("Self-arrest - hold on!").withStyle(ChatFormatting.YELLOW), true);
+               p.displayClientMessage(Component.translatable("message.megamountain.self_arrest").withStyle(ChatFormatting.YELLOW), true);
             }
          }
 
          if (s.avalancheTicks <= 0 && p.isAlive()) {
             if (!s.avCaught) {
-               p.displayClientMessage(Component.literal("The avalanche thunders past outside").withStyle(ChatFormatting.GREEN), true);
+               p.displayClientMessage(Component.translatable("message.megamountain.avalanche_passed").withStyle(ChatFormatting.GREEN), true);
             } else if (!p.isShiftKeyDown() || !holdsAxe(p)) {
                for (int dy = 0; dy <= 1; dy++) {
                   BlockPos pos = p.blockPosition().above(dy);
@@ -507,7 +502,7 @@ public class MountainEvents {
 
                p.setTicksFrozen(p.getTicksRequiredToFreeze());
                p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0, false, false, false));
-               p.displayClientMessage(Component.literal("You are buried - dig yourself out!").withStyle(ChatFormatting.RED), true);
+               p.displayClientMessage(Component.translatable("message.megamountain.buried").withStyle(ChatFormatting.RED), true);
             }
 
             if (s.avCaught) {
@@ -525,7 +520,7 @@ public class MountainEvents {
       p.playNotifySound(ModSounds.CRACK.get(), SoundSource.AMBIENT, 1.0F, ice ? 1.15F : 0.8F);
       PacketDistributor.sendToPlayer(p, new Net.Cue(2, 0.0F, 0.0F));
       p.displayClientMessage(
-         Component.literal(ice ? "ICE! It is breaking off above you - move!" : "ROCK! Stones are coming down - move!").withStyle(ChatFormatting.RED), true
+         Component.translatable(ice ? "message.megamountain.icefall" : "message.megamountain.rockfall").withStyle(ChatFormatting.RED), true
       );
    }
 
@@ -597,7 +592,7 @@ public class MountainEvents {
             if (broke) {
                level.playSound(null, feet, ModSounds.WHUMPF.get(), SoundSource.AMBIENT, 1.0F, 1.0F);
                PacketDistributor.sendToPlayer(player, new Net.Cue(3, 0.0F, 0.0F));
-               player.displayClientMessage(Component.literal("The snow bridge gives way!").withStyle(ChatFormatting.RED), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.snow_bridge").withStyle(ChatFormatting.RED), true);
                return;
             }
          }
@@ -615,7 +610,7 @@ public class MountainEvents {
             player.hurtMarked = true;
             player.playNotifySound(SoundEvents.GLASS_STEP, SoundSource.PLAYERS, 1.0F, 0.6F);
             player.displayClientMessage(
-               Component.literal(icy(under) ? "You slip on bare ice - crampons would bite" : "Your feet go on the steep snow - crampons or an axe would hold")
+               Component.translatable(icy(under) ? "message.megamountain.slip_ice" : "message.megamountain.slip_snow")
                   .withStyle(ChatFormatting.YELLOW),
                true
             );
@@ -701,7 +696,7 @@ public class MountainEvents {
 
          if (s.mountain == m && s.weather != w && y > 110.0) {
             player.displayClientMessage(
-               Component.literal("The weather on the mountain is changing: " + w.label)
+               Component.translatable("message.megamountain.weather_changing", w.text())
                   .withStyle(w == Weather.BLIZZARD ? ChatFormatting.RED : (w == Weather.CLEAR ? ChatFormatting.GREEN : ChatFormatting.YELLOW)),
                false
             );
@@ -727,7 +722,7 @@ public class MountainEvents {
             s.warnedSlot = slot;
             player.playNotifySound(ModSounds.STORM_FRONT.get(), SoundSource.WEATHER, 1.0F, 1.0F);
             player.displayClientMessage(
-               Component.literal("A storm front is closing in. One minute to reach shelter: a cave, a tent, or dig into the snow.")
+               Component.translatable("message.megamountain.storm_front")
                   .withStyle(ChatFormatting.RED),
                false
             );
@@ -735,10 +730,10 @@ public class MountainEvents {
 
          if (w == Weather.BLIZZARD && y > (double)snowline(m)) {
             if (s.wasExposed && !s.exposed) {
-               player.displayClientMessage(Component.literal("Out of the storm").withStyle(ChatFormatting.GREEN), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.storm_over").withStyle(ChatFormatting.GREEN), true);
                award(player, "shelter");
             } else if (s.exposed && vulnerable && player.tickCount / 20 % 30 == 0) {
-               player.displayClientMessage(Component.literal("Whiteout - get under cover before the cold takes you").withStyle(ChatFormatting.RED), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.whiteout").withStyle(ChatFormatting.RED), true);
             }
          }
 
@@ -761,9 +756,7 @@ public class MountainEvents {
                         level.getServer()
                            .getPlayerList()
                            .broadcastSystemMessage(
-                              Component.empty()
-                                 .append(player.getDisplayName())
-                                 .append(Component.literal(" came back from the summit alive.").withStyle(ChatFormatting.GOLD)),
+                              Component.translatable("message.megamountain.descent_broadcast", player.getDisplayName()).withStyle(ChatFormatting.GOLD),
                               false
                            );
                      }
@@ -813,10 +806,10 @@ public class MountainEvents {
                head.setDamageValue(head.getDamageValue() + 1);
                if (!ModItems.maskHasOxygen(head)) {
                   player.playNotifySound(ModSounds.OXYGEN_ALARM.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
-                  player.displayClientMessage(Component.literal("Your oxygen has run out!").withStyle(ChatFormatting.RED), false);
+                  player.displayClientMessage(Component.translatable("message.megamountain.oxygen_out").withStyle(ChatFormatting.RED), false);
                } else if (head.getMaxDamage() - head.getDamageValue() == 120) {
                   player.playNotifySound(ModSounds.OXYGEN_ALARM.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
-                  player.displayClientMessage(Component.literal("Two minutes of oxygen left").withStyle(ChatFormatting.YELLOW), true);
+                  player.displayClientMessage(Component.translatable("message.megamountain.oxygen_low").withStyle(ChatFormatting.YELLOW), true);
                }
             } else if (sick > 0) {
                level2 = sick;
@@ -834,10 +827,10 @@ public class MountainEvents {
 
                if (player.tickCount % 200 == 0) {
                   player.displayClientMessage(
-                     Component.literal(
+                     Component.translatable(
                            thin == 2
-                              ? "You cannot breathe up here - descend or use oxygen"
-                              : (sick >= 2 ? "You have climbed far too fast - go down and rest" : "The air is thin - rest or sleep lower down to acclimatize")
+                              ? "message.megamountain.cannot_breathe"
+                              : (sick >= 2 ? "message.megamountain.too_fast" : "message.megamountain.thin_air")
                         )
                         .withStyle(ChatFormatting.AQUA),
                      true
@@ -870,8 +863,8 @@ public class MountainEvents {
 
             if (sec % 8L == 0L) {
                player.displayClientMessage(
-                  Component.literal(
-                        edema ? "Your lungs are filling and your mind is going - descend NOW" : "Too long without enough air - breathe from a mask or go down"
+                  Component.translatable(
+                        edema ? "message.megamountain.edema" : "message.megamountain.hypoxia"
                      )
                      .withStyle(ChatFormatting.RED),
                   true
@@ -908,7 +901,7 @@ public class MountainEvents {
             }
 
             if (s.frozen == 6) {
-               player.displayClientMessage(Component.literal("Hypothermia - find a fire, shelter or a hot drink").withStyle(ChatFormatting.RED), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.hypothermia").withStyle(ChatFormatting.RED), true);
             }
          } else {
             s.frozen = Math.max(0, s.frozen - 2);
@@ -920,9 +913,9 @@ public class MountainEvents {
             s.water = Math.max(0.0F, s.water - (0.035F + (s.worked ? 0.05F : 0.0F) + 0.03F * (float)thin) * Config.drain());
             long secx = (long)(player.tickCount / 20);
             if (s.water < 25.0F && secx % 45L == 0L) {
-               player.displayClientMessage(Component.literal("You are dehydrated - drink, or melt snow on a Stove").withStyle(ChatFormatting.AQUA), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.dehydrated").withStyle(ChatFormatting.AQUA), true);
             } else if (s.fatigue > 75.0F && secx % 60L == 0L) {
-               player.displayClientMessage(Component.literal("You are worn out - make camp and sleep").withStyle(ChatFormatting.YELLOW), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.worn_out").withStyle(ChatFormatting.YELLOW), true);
             }
          }
 
@@ -995,7 +988,7 @@ public class MountainEvents {
 
                   event.setCanceled(true);
                   player.level().playSound(null, player.blockPosition(), ModSounds.ROPE_CATCH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-                  player.displayClientMessage(Component.literal("The rope caught your fall").withStyle(ChatFormatting.GREEN), true);
+                  player.displayClientMessage(Component.translatable("message.megamountain.rope_caught").withStyle(ChatFormatting.GREEN), true);
                   return;
                }
             }
@@ -1032,18 +1025,18 @@ public class MountainEvents {
          : null;
       int y = player.getBlockY();
       if (m == null) {
-         player.displayClientMessage(Component.literal("Altitude " + y + ". No mountain here - try /megamountain locate"), false);
+         player.displayClientMessage(Component.translatable("message.megamountain.report.no_mountain", y), false);
       } else {
          long time = level.getGameTime();
          Weather now = Weather.at(m, time);
          Weather next = Weather.at(m, time + 6000L);
          long left = (6000L - time % 6000L) / 20L;
-         String zone = y >= m.deathZoneY ? "death zone" : (y >= thinY(m) ? "thin air" : (y > snowline(m) ? "snow and ice" : "lower slopes"));
-         player.displayClientMessage(Component.literal("Altitude " + y + " of " + m.peakY + " (" + zone + ")").withStyle(ChatFormatting.GOLD), false);
-         player.displayClientMessage(Component.literal("Weather: " + now.label + ". In " + left / 60L + "m " + left % 60L + "s: " + next.label), false);
+         Component zone = Component.translatable(y >= m.deathZoneY ? "message.megamountain.report.zone.death" : (y >= thinY(m) ? "message.megamountain.report.zone.thin" : (y > snowline(m) ? "message.megamountain.report.zone.snow" : "message.megamountain.report.zone.lower")));
+         player.displayClientMessage(Component.translatable("message.megamountain.report.altitude", y, m.peakY, zone).withStyle(ChatFormatting.GOLD), false);
+         player.displayClientMessage(Component.translatable("message.megamountain.report.weather", now.text(), duration(left), next.text()), false);
          MountainEvents.State st = state(player);
          player.displayClientMessage(
-            Component.literal("Your body has adjusted up to " + st.accOk + ". Water " + (int)st.water + "%, tiredness " + (int)st.fatigue + "%")
+            Component.translatable("message.megamountain.report.body", st.accOk, (int)st.water, (int)st.fatigue)
                .withStyle(y > st.accOk ? ChatFormatting.YELLOW : ChatFormatting.GREEN),
             false
          );
@@ -1052,7 +1045,7 @@ public class MountainEvents {
          int snowing = now == Weather.BLIZZARD ? 2 : (now == Weather.SNOW ? 1 : 0);
          int risk = Math.min(2, Math.max(snowing, fresh) + (now == Weather.WIND && fresh > 0 ? 1 : 0));
          player.displayClientMessage(
-            Component.literal("Avalanche danger: " + RISK[risk])
+            Component.translatable("message.megamountain.report.avalanche", Component.translatable(RISK[risk]))
                .withStyle(risk == 2 ? ChatFormatting.RED : (risk == 1 ? ChatFormatting.YELLOW : ChatFormatting.GREEN)),
             false
          );
@@ -1062,14 +1055,11 @@ public class MountainEvents {
             double sz = (double)shelter.z() - player.getZ();
             int sdir = Math.floorMod((int)Math.round(Math.atan2(sx, -sz) / (Math.PI / 4)), 8);
             player.displayClientMessage(
-               Component.literal(
-                     "Nearest shelter cave: "
-                        + (int)Math.hypot(sx, sz)
-                        + " blocks "
-                        + COMPASS[sdir]
-                        + ", "
-                        + Math.abs(shelter.y() - y)
-                        + (shelter.y() >= y ? " up" : " down")
+               Component.translatable(
+                     shelter.y() >= y ? "message.megamountain.report.shelter_up" : "message.megamountain.report.shelter_down",
+                     (int)Math.hypot(sx, sz),
+                     Component.translatable(COMPASS[sdir]),
+                     Math.abs(shelter.y() - y)
                   )
                   .withStyle(ChatFormatting.GRAY),
                false
@@ -1082,7 +1072,7 @@ public class MountainEvents {
                double dz = (double)camp.z() - player.getZ();
                int dir = Math.floorMod((int)Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)), 8);
                player.displayClientMessage(
-                  Component.literal("Next: " + camp.name() + ", " + (int)Math.hypot(dx, dz) + " blocks " + COMPASS[dir] + ", " + (camp.y() - y) + " up")
+                  Component.translatable("message.megamountain.report.next", Names.camp(camp), (int)Math.hypot(dx, dz), Component.translatable(COMPASS[dir]), camp.y() - y)
                      .withStyle(ChatFormatting.GRAY),
                   false
                );
@@ -1099,13 +1089,13 @@ public class MountainEvents {
          ? Mountains.at(level.getSeed(), pos.getX(), pos.getZ(), level.getMaxBuildHeight(), Config.params())
          : null;
       if (m == null) {
-         player.displayClientMessage(Component.literal("Only static. No mountain weather office in range."), false);
+         player.displayClientMessage(Component.translatable("message.megamountain.forecast.static"), false);
       } else {
          long time = level.getGameTime();
          long slot = time / 6000L;
          long left = (6000L - time % 6000L) / 20L;
-         player.displayClientMessage(Component.literal("Weather office forecast").withStyle(ChatFormatting.GOLD), false);
-         String best = null;
+         player.displayClientMessage(Component.translatable("message.megamountain.forecast.title").withStyle(ChatFormatting.GOLD), false);
+         Component best = null;
 
          for (int k = 0; k < 6; k++) {
             Weather w = Weather.at(m, time + (long)k * 6000L);
@@ -1118,24 +1108,20 @@ public class MountainEvents {
             }
 
             long mins = (left + (long)(k - 1) * 300L + 30L) / 60L;
-            String when = k == 0 ? "Now, for " + left / 60L + "m " + left % 60L + "s" : "In " + mins + " min";
+            Component when = k == 0 ? Component.translatable("message.megamountain.forecast.now", duration(left)) : Component.translatable("message.megamountain.forecast.in", mins);
             if (best == null && k > 0 && w == Weather.CLEAR) {
-               best = "in " + mins + " min" + (unsure ? " (uncertain)" : "");
+               best = Component.translatable(unsure ? "message.megamountain.forecast.best_uncertain" : "message.megamountain.forecast.best", mins);
             }
 
             player.displayClientMessage(
-               Component.literal("  " + when + ": " + (unsure ? "probably " : "") + w.label)
+               Component.translatable(unsure ? "message.megamountain.forecast.line_probably" : "message.megamountain.forecast.line", when, w.text())
                   .withStyle(w == Weather.BLIZZARD ? ChatFormatting.RED : (w == Weather.CLEAR ? ChatFormatting.GREEN : ChatFormatting.YELLOW)),
                false
             );
          }
 
          player.displayClientMessage(
-            Component.literal(
-                  best == null
-                     ? "No clear window in the next half hour. Sit tight."
-                     : "Next clear window " + best + ". Slopes stay loaded for five minutes after snow."
-               )
+            (best == null ? Component.translatable("message.megamountain.forecast.none") : Component.translatable("message.megamountain.forecast.next_clear", best))
                .withStyle(ChatFormatting.GRAY),
             false
          );
@@ -1173,7 +1159,7 @@ public class MountainEvents {
             } else if (player.getY() >= (double)thinY(s.mountain)) {
                player.getFoodData().setFoodLevel(Math.max(0, player.getFoodData().getFoodLevel() - Math.max(1, food.nutrition() / 3)));
                player.displayClientMessage(
-                  Component.literal("Cold food is hard to keep down up here - eat beside a Stove or a fire").withStyle(ChatFormatting.GRAY), true
+                  Component.translatable("message.megamountain.cold_food").withStyle(ChatFormatting.GRAY), true
                );
             }
          }
@@ -1193,7 +1179,7 @@ public class MountainEvents {
 
             double tol = (double)Math.max(60, s.mountain.deathZoneY - s.mountain.camps.get(1).y()) * 0.15;
             player.displayClientMessage(
-               Component.literal("You wake rested. Your body has adjusted up to " + (int)((double)s.acc + tol) + ".").withStyle(ChatFormatting.GREEN), false
+               Component.translatable("message.megamountain.wake_rested", (int)((double)s.acc + tol)).withStyle(ChatFormatting.GREEN), false
             );
          }
 
@@ -1233,7 +1219,7 @@ public class MountainEvents {
       ServerPlayer player = src.getPlayerOrException();
       MountainEvents.State s = state(player);
       if (s.mountain == null) {
-         src.sendFailure(Component.literal("Stand on a mega mountain first."));
+         src.sendFailure(Component.translatable("command.megamountain.not_on_mountain"));
          return 0;
       } else {
          switch (what) {
@@ -1254,7 +1240,7 @@ public class MountainEvents {
    @SubscribeEvent
    public void onCommands(RegisterCommandsEvent event) {
       LiteralArgumentBuilder<CommandSourceStack> difficulty = (LiteralArgumentBuilder<CommandSourceStack>)Commands.literal("difficulty").executes(ctx -> {
-         ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("Mountain difficulty: " + Config.difficulty().name().toLowerCase()), false);
+         ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("command.megamountain.difficulty", Component.translatable("difficulty.megamountain." + Config.difficulty().name().toLowerCase())), false);
          return 1;
       });
 
@@ -1262,7 +1248,7 @@ public class MountainEvents {
          difficulty.then(((LiteralArgumentBuilder)Commands.literal(d.name().toLowerCase()).requires(s -> s.hasPermission(2))).executes(ctx -> {
             Config.DIFFICULTY.set(d);
             Config.SPEC.save();
-            ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("Mountain difficulty set to " + d.name().toLowerCase()), true);
+            ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("command.megamountain.difficulty_set", Component.translatable("difficulty.megamountain." + d.name().toLowerCase())), true);
             return 1;
          }));
       }
@@ -1280,7 +1266,7 @@ public class MountainEvents {
       for (Weather w : Weather.values()) {
          weather.then(Commands.literal(w.name().toLowerCase()).executes(ctx -> {
             Weather.force(w, ((CommandSourceStack)ctx.getSource()).getLevel().getGameTime() + 6000L);
-            ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("Mountain weather set to " + w.label + " for five minutes"), true);
+            ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.translatable("command.megamountain.weather_set", w.text()), true);
             return 1;
          }));
       }
@@ -1296,7 +1282,7 @@ public class MountainEvents {
                      .then(difficulty))
                   .then(Commands.literal("guide").executes(ctx -> {
                      for (String line : GUIDE) {
-                        ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("- " + line).withStyle(ChatFormatting.GRAY), false);
+                        ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal("- ").append(Component.translatable(line)).withStyle(ChatFormatting.GRAY), false);
                      }
 
                      return 1;
@@ -1339,10 +1325,10 @@ public class MountainEvents {
                                           player.getXRot()
                                        );
                                        ((CommandSourceStack)ctx.getSource())
-                                          .sendSuccess(() -> Component.literal("Teleported to " + to.name() + " (Y=" + to.y() + ")"), true);
+                                          .sendSuccess(() -> Component.translatable("command.megamountain.teleported", Names.camp(to), to.y()), true);
                                        return 1;
                                     } else {
-                                       ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("No second route found."));
+                                       ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("command.megamountain.no_route"));
                                        return 0;
                                     }
                                  }
@@ -1356,7 +1342,7 @@ public class MountainEvents {
                                  Mountain m = nearest((CommandSourceStack)ctx.getSource());
                                  Mountain.Cave cave = m == null ? null : nearestCave(m, player.getX(), player.getY(), player.getZ());
                                  if (cave == null) {
-                                    ((CommandSourceStack)ctx.getSource()).sendFailure(Component.literal("No shelter cave found."));
+                                    ((CommandSourceStack)ctx.getSource()).sendFailure(Component.translatable("command.megamountain.no_shelter"));
                                     return 0;
                                  } else {
                                     player.teleportTo(
@@ -1369,7 +1355,7 @@ public class MountainEvents {
                                     );
                                     ((CommandSourceStack)ctx.getSource())
                                        .sendSuccess(
-                                          () -> Component.literal("Teleported to the shelter cave at " + cave.x() + ", " + cave.y() + ", " + cave.z()), true
+                                          () -> Component.translatable("command.megamountain.teleported_shelter", cave.x(), cave.y(), cave.z()), true
                                        );
                                     return 1;
                                  }
@@ -1388,30 +1374,17 @@ public class MountainEvents {
    private static int locate(CommandSourceStack src) {
       Mountain m = nearest(src);
       if (m == null) {
-         src.sendFailure(Component.literal("No mega mountain within about 12000 blocks."));
+         src.sendFailure(Component.translatable("command.megamountain.no_mountain"));
          return 0;
       } else {
          Mountain.Camp base = m.camps.get(0);
          int dist = (int)Math.hypot((double)m.cx - src.getPosition().x, (double)m.cz - src.getPosition().z);
          String tp = "/tp @s " + base.x() + " " + (base.y() + 1) + " " + base.z();
          src.sendSuccess(
-            () -> Component.literal(
-                     "Nearest mega mountain ("
-                        + m.character()
-                        + ", "
-                        + m.paletteName()
-                        + "): summit at "
-                        + m.cx
-                        + ", "
-                        + m.peakY
-                        + ", "
-                        + m.cz
-                        + " ("
-                        + dist
-                        + " blocks away). "
-                  )
+            () -> Component.translatable("command.megamountain.locate", Names.character(m), Names.palette(m), m.cx, m.peakY, m.cz, dist)
+                  .append(CommonComponents.SPACE)
                   .append(
-                     Component.literal("Base Camp at " + base.x() + ", " + (base.y() + 1) + ", " + base.z())
+                     Component.translatable("command.megamountain.locate_base", base.x(), base.y() + 1, base.z())
                         .withStyle(s -> s.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent(Action.SUGGEST_COMMAND, tp)))
                   ),
             false
@@ -1424,7 +1397,7 @@ public class MountainEvents {
       ServerPlayer player = src.getPlayerOrException();
       Mountain m = nearest(src);
       if (m == null) {
-         src.sendFailure(Component.literal("No mega mountain within about 12000 blocks."));
+         src.sendFailure(Component.translatable("command.megamountain.no_mountain"));
          return 0;
       } else {
          Mountain.Camp camp = m.camps.get(campIndex < 0 ? m.camps.size() - 1 : campIndex);
@@ -1437,7 +1410,7 @@ public class MountainEvents {
             player.getYRot(),
             player.getXRot()
          );
-         src.sendSuccess(() -> Component.literal("Teleported to " + camp.name() + " (Y=" + camp.y() + ")"), true);
+         src.sendSuccess(() -> Component.translatable("command.megamountain.teleported", Names.camp(camp), camp.y()), true);
          return 1;
       }
    }
