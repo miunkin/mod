@@ -604,6 +604,16 @@ public final class ModItems {
          }
    );
    public static final DeferredItem<Item> HIKING_BACKPACK = ITEMS.register("hiking_backpack", () -> new ModItems.Described(new Properties().stacksTo(1)));
+   public static final DeferredItem<Item> EXPEDITION_LOG = ITEMS.register("expedition_log", () -> new ModItems.Described(new Properties().stacksTo(1)) {
+      @Override
+      public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+         if (player instanceof ServerPlayer sp) {
+            Logbook.open(sp);
+         }
+
+         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+      }
+   });
    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register(
       "main",
       () -> CreativeModeTab.builder()

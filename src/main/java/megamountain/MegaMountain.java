@@ -26,6 +26,7 @@ public class MegaMountain {
       ModItems.register(modBus);
       modBus.addListener(Net::register);
       modBus.addListener(Peril::register);
+      modBus.addListener(Logbook::register);
       if (FMLEnvironment.dist == Dist.CLIENT) {
          ClientSetup.init(modBus);
       }
@@ -33,5 +34,6 @@ public class MegaMountain {
       container.registerConfig(Type.COMMON, Config.SPEC);
       NeoForge.EVENT_BUS.register(new MountainEvents());
       NeoForge.EVENT_BUS.register(new Falls());
+      NeoForge.EVENT_BUS.register(new Logbook());
    }
 }

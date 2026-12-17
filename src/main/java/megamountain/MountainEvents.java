@@ -68,7 +68,7 @@ public class MountainEvents {
    private static final String[] COMPASS = new String[]{"compass.megamountain.north", "compass.megamountain.north_east", "compass.megamountain.east", "compass.megamountain.south_east", "compass.megamountain.south", "compass.megamountain.south_west", "compass.megamountain.west", "compass.megamountain.north_west"};
    private static final WeakHashMap<ServerPlayer, MountainEvents.State> states = new WeakHashMap<>();
    public static final String[] RISK = new String[]{"risk.megamountain.low", "risk.megamountain.considerable", "risk.megamountain.high"};
-   private static final String[] GUIDE = new String[]{"guide.megamountain.1", "guide.megamountain.2", "guide.megamountain.3", "guide.megamountain.4", "guide.megamountain.5", "guide.megamountain.6", "guide.megamountain.7", "guide.megamountain.8", "guide.megamountain.9", "guide.megamountain.10"};
+   private static final String[] GUIDE = new String[]{"guide.megamountain.1", "guide.megamountain.2", "guide.megamountain.3", "guide.megamountain.4", "guide.megamountain.5", "guide.megamountain.6", "guide.megamountain.7", "guide.megamountain.8", "guide.megamountain.9", "guide.megamountain.10", "guide.megamountain.log"};
 
    private static Component duration(long seconds) {
       return Component.translatable("message.megamountain.duration", seconds / 60L, seconds % 60L);
@@ -182,6 +182,7 @@ public class MountainEvents {
 
    public static void summited(ServerPlayer p, Mountain m) {
       saved(p).putLong("summit", m.seed);
+      Logbook.summit(p, m);
       p.displayClientMessage(Component.translatable("message.megamountain.summit_halfway").withStyle(ChatFormatting.GOLD), false);
    }
 
@@ -677,6 +678,7 @@ public class MountainEvents {
          s.acc = Math.max(0.0F, s.acc - 0.02F);
          s.high = s.acc;
          s.worked = false;
+         Logbook.tick(player, s, null, false);
          if (player.tickCount % 100 == 0) {
             save(player, s);
          }
@@ -734,6 +736,7 @@ public class MountainEvents {
 
          s.wasExposed = s.exposed;
          boolean inCamp = false;
+         boolean inBase = false;
 
          for (int i = 0; i < m.camps.size() - 1; i++) {
             Mountain.Camp camp = m.camps.get(i);
@@ -741,6 +744,7 @@ public class MountainEvents {
                && Math.hypot(player.getX() - (double)camp.x(), player.getZ() - (double)camp.z()) < (double)(camp.radius() + 8)) {
                inCamp = true;
                if (i == 0) {
+                  inBase = true;
                   award(player, "base_camp");
                   CompoundTag kept = saved(player);
                   if (kept.contains("summit") && kept.getLong("summit") == m.seed) {
@@ -760,6 +764,7 @@ public class MountainEvents {
             }
          }
 
+         Logbook.tick(player, s, m, inBase);
          double campI = (double)m.camps.get(1).y();
          double tol = Math.max(60.0, (double)m.deathZoneY - campI) * 0.15;
          if ((double)s.acc < campI) {
@@ -799,6 +804,7 @@ public class MountainEvents {
          if ((sick > 0 || thin > 0) && vulnerable && Config.THIN_AIR.get()) {
             if (ModItems.maskHasOxygen(head)) {
                head.setDamageValue(head.getDamageValue() + 1);
+               Logbook.oxygen(player);
                if (!ModItems.maskHasOxygen(head)) {
                   player.playNotifySound(ModSounds.OXYGEN_ALARM.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
                   player.displayClientMessage(Component.translatable("message.megamountain.oxygen_out").withStyle(ChatFormatting.RED), false);
