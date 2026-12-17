@@ -4,10 +4,10 @@
    "id": "megamountain:piton"
   },
   "title": {
-   "text": "Protection"
+   "translate": "advancement.megamountain.piton.title"
   },
   "description": {
-   "text": "Hammer a Piton into a wall"
+   "translate": "advancement.megamountain.piton.description"
   },
   "frame": "task",
   "show_toast": true,

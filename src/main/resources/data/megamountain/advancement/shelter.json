@@ -4,10 +4,10 @@
    "id": "minecraft:campfire"
   },
   "title": {
-   "text": "Any Port in a Storm"
+   "translate": "advancement.megamountain.shelter.title"
   },
   "description": {
-   "text": "Get under cover during a blizzard"
+   "translate": "advancement.megamountain.shelter.description"
   },
   "frame": "task",
   "show_toast": true,
