@@ -4,10 +4,10 @@
    "id": "megamountain:altimeter"
   },
   "title": {
-   "text": "The Summit Is Only Halfway"
+   "translate": "advancement.megamountain.descent.title"
   },
   "description": {
-   "text": "Walk back into Base Camp alive after planting your flag"
+   "translate": "advancement.megamountain.descent.description"
   },
   "frame": "challenge",
   "show_toast": true,
