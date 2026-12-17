@@ -4,10 +4,10 @@
    "id": "minecraft:snow_block"
   },
   "title": {
-   "text": "Whumpf"
+   "translate": "advancement.megamountain.avalanche.title"
   },
   "description": {
-   "text": "Live through an avalanche"
+   "translate": "advancement.megamountain.avalanche.description"
   },
   "frame": "goal",
   "show_toast": true,
