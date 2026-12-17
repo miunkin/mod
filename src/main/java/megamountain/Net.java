@@ -17,12 +17,15 @@ public final class Net {
    }
 
    public static void register(RegisterPayloadHandlersEvent event) {
-      PayloadRegistrar r = event.registrar("4");
+      PayloadRegistrar r = event.registrar("5");
       r.playToClient(Net.MountainSync.TYPE, Net.MountainSync.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Vitals.TYPE, Net.Vitals.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Cue.TYPE, Net.Cue.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.GripSync.TYPE, Net.GripSync.CODEC, (payload, ctx) -> ClientState.apply(payload, ctx.player().getId()));
       r.playToServer(Net.Grip.TYPE, Net.Grip.CODEC, (payload, ctx) -> MountainEvents.grip(ctx.player(), payload));
+      r.playToClient(Net.Belay.TYPE, Net.Belay.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.HoldBroke.TYPE, Net.HoldBroke.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToServer(Net.Catch.TYPE, Net.Catch.CODEC, (payload, ctx) -> megamountain.Belay.caught(ctx.player(), payload));
    }
 
    /** Client to server: what one arm now holds, or null for a hand taken off the wall. */
@@ -50,6 +53,46 @@ public final class Net {
 
       @Override
       public Type<Net.GripSync> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: the pieces a climber's rope runs through, the top one first; empty when off belay. */
+   public static record Belay(int entity, java.util.List<net.minecraft.core.BlockPos> chain) implements CustomPacketPayload {
+      public static final Type<Net.Belay> TYPE = Net.key("belay");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Belay> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeVarInt(p.entity);
+         buf.writeCollection(p.chain, (b, pos) -> b.writeBlockPos(pos));
+      }, buf -> new Net.Belay(buf.readVarInt(), buf.readList(b -> b.readBlockPos())));
+
+      @Override
+      public Type<Net.Belay> type() {
+         return TYPE;
+      }
+   }
+
+   /** Client to server: the rope came tight at this speed, or (speed 0) is still holding the climber. */
+   public static record Catch(float speed) implements CustomPacketPayload {
+      public static final Type<Net.Catch> TYPE = Net.key("catch");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Catch> CODEC = StreamCodec.of(
+         (buf, p) -> buf.writeFloat(p.speed), buf -> new Net.Catch(buf.readFloat())
+      );
+
+      @Override
+      public Type<Net.Catch> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: a hold broke off and is gone. */
+   public static record HoldBroke(Anchor anchor) implements CustomPacketPayload {
+      public static final Type<Net.HoldBroke> TYPE = Net.key("hold_broke");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.HoldBroke> CODEC = StreamCodec.of(
+         (buf, p) -> Anchor.write(buf, p.anchor), buf -> new Net.HoldBroke(Anchor.read(buf))
+      );
+
+      @Override
+      public Type<Net.HoldBroke> type() {
          return TYPE;
       }
    }

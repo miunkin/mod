@@ -200,7 +200,7 @@
   "message.megamountain.fixed_rope.no_room": "No hay espacio debajo para colgar una cuerda",
   "message.megamountain.fixed_rope.done": "Fijados %s bloques de cuerda. Empuja contra la pared para subir, suelta para bajar en rápel, agáchate para parar.",
   "message.megamountain.fixed_rope.hint": "Cuelga una cuerda fija de un clavo",
-  "message.megamountain.clipped_in": "Enganchado - estás asegurado en un radio de 48 bloques",
+  "message.megamountain.clipped_in": "Enganchado - la cuerda frenará una caída por debajo de este punto",
   "message.megamountain.summit_halfway": "La cumbre es solo la mitad. Vuelve vivo al campo base.",
   "message.megamountain.need_axe": "La mano desnuda solo aguanta en roca: el hielo y la nieve piden un piolet en esa mano",
   "message.megamountain.arms_out": "¡Tus brazos ceden!",
@@ -304,5 +304,9 @@
   "message.megamountain.ladder.no_gap": "Aquí no hay ningún hueco que salvar",
   "message.megamountain.ladder.no_far_side": "No hay borde opuesto a menos de %s bloques",
   "message.megamountain.ladder.need": "Este hueco necesita %s secciones de escalera",
-  "command.megamountain.nothing_to_fall": "No hay pared ni hielo sobre ti que pueda caer, o ya hay un alud en marcha"
+  "command.megamountain.nothing_to_fall": "No hay pared ni hielo sobre ti que pueda caer, o ya hay un alud en marcha",
+  "message.megamountain.hold_broke": "¡El agarre se ha roto!",
+  "message.megamountain.piton_dull": "Enganchado - pero el pitón sonó sordo: roca mala, puede no aguantar una caída",
+  "message.megamountain.piton_ripped": "¡El pitón se ha arrancado!",
+  "message.megamountain.rope_out": "Fin de cuerda - ya no estás asegurado"
 }

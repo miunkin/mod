@@ -200,7 +200,7 @@
   "message.megamountain.fixed_rope.no_room": "Унизу немає місця для поручнів",
   "message.megamountain.fixed_rope.done": "Навішено %s бл. поручнів. Притисніться до стіни, щоб лізти, відпустіть, щоб спуститися, присядьте, щоб зупинитися.",
   "message.megamountain.fixed_rope.hint": "Навісьте поручні з гака",
-  "message.megamountain.clipped_in": "Ви на страховці — в межах 48 блоків",
+  "message.megamountain.clipped_in": "Ви на страховці — линва втримає зрив нижче цієї точки",
   "message.megamountain.summit_halfway": "Вершина — лише півшляху. Поверніться до базового табору живим.",
   "message.megamountain.need_axe": "Гола рука тримається лише за скелю — для льоду й снігу потрібен льодоруб у цій руці",
   "message.megamountain.arms_out": "Руки не тримають!",
@@ -304,5 +304,9 @@
   "message.megamountain.ladder.no_gap": "Тут нема чого перекривати",
   "message.megamountain.ladder.no_far_side": "Немає дальнього краю в межах %s блоків",
   "message.megamountain.ladder.need": "Для цього провалля потрібно секцій драбини: %s",
-  "command.megamountain.nothing_to_fall": "Над вами немає скелі чи льоду, звідки могло б щось упасти, або лавина вже йде"
+  "command.megamountain.nothing_to_fall": "Над вами немає скелі чи льоду, звідки могло б щось упасти, або лавина вже йде",
+  "message.megamountain.hold_broke": "Зачіпка відламалася!",
+  "message.megamountain.piton_dull": "Ви на страховці — але гак увійшов глухо: порода погана, зрив він може не втримати",
+  "message.megamountain.piton_ripped": "Гак вирвало!",
+  "message.megamountain.rope_out": "Линва скінчилася — ви без страховки"
 }

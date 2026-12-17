@@ -30,6 +30,25 @@ public final class Climbing {
    public static final int MANTLE = 5;
    public static final int LEFT = 0;
    public static final int RIGHT = 1;
+   /** Holds that broke off on the server, and the game time they come back (frost and rubble settle again). */
+   private static final java.util.Map<Anchor, Long> BROKEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+   static void breakHold(Level level, Anchor a) {
+      BROKEN.values().removeIf(t -> t < level.getGameTime());
+      BROKEN.put(a, level.getGameTime() + 6000L);
+   }
+
+   /** Whether a hold has broken off and is not there to be used. */
+   public static boolean broken(Level level, Anchor a) {
+      if (level.isClientSide) {
+         Long until = ClientState.broken.get(a);
+         return until != null && until > System.currentTimeMillis();
+      } else {
+         Long until = BROKEN.get(a);
+         return until != null && until > level.getGameTime();
+      }
+   }
+
    /** How far a hold can be from the shoulders. */
    public static final double REACH = 1.5;
    /** How far ahead the climber can pick out a hold. */
@@ -170,7 +189,7 @@ public final class Climbing {
       }
 
       Anchor aim = Anchor.aimed(p.level(), p.getEyePosition(), p.getLookAngle(), AIM);
-      if (aim == null || shoulder(p).distanceTo(aim.point()) > REACH) {
+      if (aim == null || broken(p.level(), aim) || shoulder(p).distanceTo(aim.point()) > REACH) {
          return climbing;
       } else if (aim.equals(g[LEFT]) || aim.equals(g[RIGHT])) {
          return true;

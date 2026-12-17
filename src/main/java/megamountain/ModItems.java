@@ -311,6 +311,11 @@ public final class ModItems {
                      stack.consume(1, player);
                      MountainEvents.award(player, "piton");
                      ModItems.clipRope(player, level, spot);
+                     if (Belay.weakness(level, spot) > 0.15) {
+                        // A piton that does not ring as it goes in is in poor rock.
+                        level.playSound(null, spot, ModSounds.PITON_HAMMER.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
+                        player.displayClientMessage(Component.translatable("message.megamountain.piton_dull").withStyle(ChatFormatting.YELLOW), true);
+                     }
                   }
 
                   return stack;
@@ -639,12 +644,11 @@ public final class ModItems {
    }
 
    public static boolean clipRope(Player player, Level level, BlockPos pos) {
-      if (!player.getInventory().contains(new ItemStack(CLIMBING_ROPE.get()))) {
+      if (!Belay.hasRope(player)) {
          return false;
       } else {
          CompoundTag data = player.getPersistentData();
-         data.putLong("megamountain_anchor", pos.asLong());
-         data.putString("megamountain_anchor_dim", level.dimension().location().toString());
+         Belay.clip(player, pos);
          level.playSound(null, pos, ModSounds.ROPE_ANCHOR.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
          player.displayClientMessage(Component.translatable("message.megamountain.clipped_in").withStyle(ChatFormatting.GREEN), true);
          return true;

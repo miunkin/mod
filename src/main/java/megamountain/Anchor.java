@@ -81,6 +81,34 @@ public record Anchor(BlockPos pos, Direction face, int slot) {
       return kind(level, this.pos, this.face);
    }
 
+   /** What a block is made of to a climber, whichever way it faces. */
+   public static int surfaceKind(BlockGetter level, BlockPos pos) {
+      BlockState st = level.getBlockState(pos);
+      if (MountainEvents.icy(st)) {
+         return ICE;
+      } else if (st.is(BlockTags.MINEABLE_WITH_SHOVEL)) {
+         return SOFT;
+      } else {
+         return st.is(BlockTags.MINEABLE_WITH_PICKAXE) ? ROCK : NONE;
+      }
+   }
+
+   /** 0 for rotten rock to 1 for sound, fixed for each block. */
+   public static double soundness(BlockPos pos) {
+      return unit(hash(pos, Direction.UP, 2), 1);
+   }
+
+   /**
+    * How many ticks of a climber's full weight a loose hold bears before it breaks off, or 0 for a sound one. Loose
+    * flakes, rotten ice and above all snow let go; which holds are loose is fixed, so a wall can be read.
+    */
+   public int life(BlockGetter level) {
+      int kind = this.kind(level);
+      double share = kind == ICE ? 0.14 : (kind == ROCK ? 0.2 : 0.38);
+      double q = unit(hash(this.pos, this.face, this.slot), 3);
+      return kind != NONE && q < share ? 50 + (int)(q / share * 90.0) : 0;
+   }
+
    public boolean exists(BlockGetter level) {
       return get(level, this.pos, this.face, this.slot) != null;
    }

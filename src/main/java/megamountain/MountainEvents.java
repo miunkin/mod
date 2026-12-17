@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Direction.Plane;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -54,7 +55,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
@@ -123,6 +123,10 @@ public class MountainEvents {
       }
 
       return keep.getCompound("megamountain");
+   }
+
+   static MountainEvents.State stateOf(ServerPlayer p) {
+      return state(p);
    }
 
    private static MountainEvents.State state(ServerPlayer p) {
@@ -212,6 +216,7 @@ public class MountainEvents {
             syncGrips(p, s, false);
          } else if (s.exhausted
             || p.isSpectator()
+            || Climbing.broken(p.level(), a)
             || !p.level().isLoaded(a.pos())
             || !a.exists(p.level())
             || !Climbing.usable(p, msg.arm(), a.kind(p.level()))
@@ -304,6 +309,41 @@ public class MountainEvents {
             }
          }
 
+         int hands = (s.grip[0] != null ? 1 : 0) + (s.grip[1] != null ? 1 : 0);
+         boolean wet = s.exposed && (s.weather == Weather.BLIZZARD || s.weather == Weather.SNOW || p.level().isRainingAt(p.blockPosition().above()));
+
+         for (int arm = 0; arm < 2; arm++) {
+            Anchor a = s.grip[arm];
+            if (a == null || !a.equals(s.loadOn[arm])) {
+               s.loadOn[arm] = a;
+               s.load[arm] = 0.0F;
+            }
+
+            int life = a == null || p.onGround() ? 0 : a.life(p.level());
+            if (life > 0) {
+               // A loose hold takes a quick pull with the other hand on; all the weight, or a storm, and it goes sooner.
+               float before = s.load[arm];
+               s.load[arm] += (hands >= 2 ? 1.0F : 2.2F) * (wet ? 1.5F : 1.0F);
+               Vec3 at = a.point();
+               ServerLevel level = p.serverLevel();
+               BlockState st = level.getBlockState(a.pos());
+               if (s.load[arm] >= life) {
+                  level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, st), at.x, at.y, at.z, 16, 0.08, 0.08, 0.08, 0.06);
+                  level.playSound(null, at.x, at.y, at.z, st.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.9F, 1.3F);
+                  Climbing.breakHold(level, a);
+                  PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.HoldBroke(a));
+                  p.displayClientMessage(Component.translatable("message.megamountain.hold_broke").withStyle(ChatFormatting.RED), true);
+                  s.grip[arm] = null;
+                  changed = true;
+                  hands--;
+               } else if (s.load[arm] >= life * 0.45F && (before < life * 0.45F || p.tickCount % 7 == 0)) {
+                  // It grinds and sheds grit before it lets go.
+                  level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, st), at.x, at.y, at.z, 3, 0.05, 0.05, 0.05, 0.02);
+                  level.playSound(null, at.x, at.y, at.z, st.getSoundType().getHitSound(), SoundSource.BLOCKS, 0.7F, 0.6F + p.getRandom().nextFloat() * 0.3F);
+               }
+            }
+         }
+
          if (changed || p.tickCount % 40 == 0) {
             syncGrips(p, s, changed);
          }
@@ -332,6 +372,7 @@ public class MountainEvents {
          mode = Climbing.steer(p, ClientState.stamina, ClientState.jumpHeld);
       }
 
+      Belay.local(p, ClientState.jumpHeld);
       ClientState.climbMode = mode;
    }
 
@@ -341,6 +382,7 @@ public class MountainEvents {
       if (p instanceof ServerPlayer player) {
          MountainEvents.State s = state(player);
          climb(player, s);
+         Belay.tick(player, s);
          this.stamina(player, s);
          if (player.tickCount % 20 == 0) {
             this.refresh(player, s);
@@ -929,39 +971,6 @@ public class MountainEvents {
       }
    }
 
-   @SubscribeEvent
-   public void onFall(LivingFallEvent event) {
-      if (event.getEntity() instanceof ServerPlayer player && !(event.getDistance() < 4.0F)) {
-         CompoundTag data = player.getPersistentData();
-         if (data.contains("megamountain_anchor") && player.level().dimension().location().toString().equals(data.getString("megamountain_anchor_dim"))) {
-            BlockPos anchor = BlockPos.of(data.getLong("megamountain_anchor"));
-            if (anchor.distSqr(player.blockPosition()) > 2304.0) {
-               data.remove("megamountain_anchor");
-               return;
-            }
-
-            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-               ItemStack stack = player.getInventory().getItem(i);
-               if (stack.is(ModItems.CLIMBING_ROPE.get())) {
-                  stack.setDamageValue(stack.getDamageValue() + 1);
-                  if (stack.getDamageValue() >= stack.getMaxDamage()) {
-                     stack.shrink(1);
-                  }
-
-                  event.setCanceled(true);
-                  player.level().playSound(null, player.blockPosition(), ModSounds.ROPE_CATCH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-                  player.displayClientMessage(Component.translatable("message.megamountain.rope_caught").withStyle(ChatFormatting.GREEN), true);
-                  return;
-               }
-            }
-
-            return;
-         }
-
-         return;
-      }
-   }
-
    public static boolean award(ServerPlayer player, String name) {
       AdvancementHolder adv = player.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath("megamountain", name));
       if (adv == null) {
@@ -1384,7 +1393,7 @@ public class MountainEvents {
       int cliff;
    }
 
-   private static final class State {
+   static final class State {
       Mountain mountain;
       Weather weather;
       boolean exposed;
@@ -1424,5 +1433,11 @@ public class MountainEvents {
       int cooldown = 30;
       long warnedSlot = -1L;
       final Anchor[] grip = new Anchor[2];
+      /** The hold each hand has been loading, and for how long, for holds that break. */
+      final Anchor[] loadOn = new Anchor[2];
+      final float[] load = new float[2];
+      /** Ticks the rope is still known to be holding the climber. */
+      int hung;
+      int sentBelay;
    }
 }

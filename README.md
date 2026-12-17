@@ -36,10 +36,28 @@ from one hand or bare hands, and faster still while pulling up. When it is empty
 Rest on the ground or hang two-handed beside a Piton, and hang a Fixed Rope from one to leave a pitch climbable
 for a fraction of the effort. In first person your own arms and axes are drawn reaching for the holds.
 
+Brown holds with a cracked bar are loose and break off under load, so do not rest on them. Carry a Climbing
+Rope and clip it to Pitons as you go (right-click a Piton, or place one): a fall is caught when the rope comes
+tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
+
 ## Commands
 
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
+
+## What changed in 1.9.0
+
+- **Hold quality**: some holds are loose (about one in five on rock, one in seven on ice, more on snow). They are
+  drawn browner with a cracked top bar. A loose hold bears a quick pull while the other hand is on, then grinds,
+  sheds grit and breaks off; with all your weight on it, or in snowfall and storms, it goes much sooner. A broken
+  hold is gone for a few minutes.
+- **Roped falls**: the Climbing Rope is now a real rope, drawn from your harness through the pitons you clipped.
+  When you come off above the top piton you fall until the rope comes tight, as far below it as you were above
+  it, then swing in and hang. Sneak lowers you, Jump hauls you up, and you can grab holds again. A catch wears the
+  rope, costs stamina and hurts after a long fall; with too much rope out you hit the ground first.
+- **Pitons can rip**: a piton driven into poor rock, or into ice or snow, goes in with a dull sound and a warning,
+  and may pull out under a hard fall. The rope then runs on to the piece below it, if there is one.
+- Fixed: a rope that had already held a fall no longer counted as a rope.
 
 ## What changed in 1.8.0
 

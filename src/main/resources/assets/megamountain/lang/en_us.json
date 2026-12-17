@@ -200,7 +200,7 @@
   "message.megamountain.fixed_rope.no_room": "No room below to hang a rope",
   "message.megamountain.fixed_rope.done": "Fixed %s blocks of rope. Push into the wall to climb, let go to abseil, sneak to stop.",
   "message.megamountain.fixed_rope.hint": "Hang a fixed rope from a Piton",
-  "message.megamountain.clipped_in": "Clipped in - you are on belay within 48 blocks",
+  "message.megamountain.clipped_in": "Clipped in - the rope will catch a fall below this piece",
   "message.megamountain.summit_halfway": "The summit is only halfway. Get back to Base Camp alive.",
   "message.megamountain.need_axe": "A bare hand only holds on rock - ice and snow need an Ice Axe in that hand",
   "message.megamountain.arms_out": "Your arms give out!",
@@ -304,5 +304,9 @@
   "message.megamountain.ladder.no_gap": "No gap to bridge here",
   "message.megamountain.ladder.no_far_side": "No far edge within %s blocks",
   "message.megamountain.ladder.need": "This gap needs %s ladder sections",
-  "command.megamountain.nothing_to_fall": "There is no cliff or ice above you to fall from, or an avalanche is already running"
+  "command.megamountain.nothing_to_fall": "There is no cliff or ice above you to fall from, or an avalanche is already running",
+  "message.megamountain.hold_broke": "The hold broke off!",
+  "message.megamountain.piton_dull": "Clipped in - but the piton went in dull: poor rock, it may not hold a fall",
+  "message.megamountain.piton_ripped": "The piton ripped out!",
+  "message.megamountain.rope_out": "Out of rope - you are off belay"
 }

@@ -40,6 +40,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -58,6 +59,7 @@ public final class ClimbView {
    private static final ResourceLocation JACKET = ClientSetup.id("textures/models/armor/down_jacket_layer_1.png");
    /** Holds are marked out to this distance from the eye. */
    private static final double SHOWN = 4.2;
+   private static final double ROPE_WIDTH = 0.022;
    private static final float FP_WIDE = 0.42F;
    private static final float FP_LOW = 0.5F;
    private static final float FP_BACK = 0.4F;
@@ -107,7 +109,7 @@ public final class ClimbView {
                         for (Direction face : Direction.Plane.HORIZONTAL) {
                            for (int slot = 0; slot < 2; slot++) {
                               Anchor a = Anchor.get(level, pos, face, slot);
-                              if (a != null && a.point().distanceToSqr(eye) < SHOWN * SHOWN) {
+                              if (a != null && !Climbing.broken(level, a) && a.point().distanceToSqr(eye) < SHOWN * SHOWN) {
                                  this.near.add(a);
                               }
                            }
@@ -188,12 +190,88 @@ public final class ClimbView {
          Vec3 cam = event.getCamera().getPosition();
          float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
          if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            ropes(mc, cam, partial);
             if (mc.options.getCameraType().isFirstPerson() && Climbing.hands(p) > 0) {
                arms(mc, p, event.getCamera(), partial);
             }
          } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !this.near.isEmpty() && !mc.options.hideGui) {
             this.marks(p, cam, partial);
          }
+      }
+   }
+
+   /** One run of rope between two points, hanging in a curve when there is slack in it. */
+   private static void strand(BufferBuilder buf, Matrix4f m, Level level, Vec3 from, Vec3 to, double sag) {
+      Vec3 run = to.subtract(from);
+      Vec3 side = run.cross(new Vec3(0.0, 1.0, 0.0));
+      side = side.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : side.normalize();
+      Vec3 lift = side.cross(run).normalize();
+      int steps = Mth.clamp((int)(run.length() * 2.0), 4, 24);
+      float shade = 0.3F + 0.7F * level.getMaxLocalRawBrightness(BlockPos.containing(from.lerp(to, 0.5))) / 15.0F;
+      Vec3 a = from;
+
+      for (int i = 1; i <= steps; i++) {
+         double t = (double)i / steps;
+         Vec3 b = from.lerp(to, t).add(0.0, -sag * 4.0 * t * (1.0 - t), 0.0);
+         // Two colours in turn, like a kernmantle sheath.
+         int rgb = i % 2 == 0 ? 0xE0662A : 0x9C3D1C;
+         int color = 0xFF000000 | (int)((rgb >> 16 & 0xFF) * shade) << 16 | (int)((rgb >> 8 & 0xFF) * shade) << 8 | (int)((rgb & 0xFF) * shade);
+
+         for (Vec3 w : new Vec3[]{side.scale(ROPE_WIDTH), lift.scale(ROPE_WIDTH)}) {
+            buf.addVertex(m, (float)(a.x - w.x), (float)(a.y - w.y), (float)(a.z - w.z)).setColor(color);
+            buf.addVertex(m, (float)(a.x + w.x), (float)(a.y + w.y), (float)(a.z + w.z)).setColor(color);
+            buf.addVertex(m, (float)(b.x + w.x), (float)(b.y + w.y), (float)(b.z + w.z)).setColor(color);
+            buf.addVertex(m, (float)(b.x - w.x), (float)(b.y - w.y), (float)(b.z - w.z)).setColor(color);
+         }
+
+         a = b;
+      }
+   }
+
+   /** The climbing rope of every roped climber in view: from the harness up to the top piece and down through the rest. */
+   private static void ropes(Minecraft mc, Vec3 cam, float partial) {
+      if (ClientState.belay.isEmpty()) {
+         return;
+      }
+
+      PoseStack pose = new PoseStack();
+      pose.translate(-cam.x, -cam.y, -cam.z);
+      Matrix4f m = pose.last().pose();
+      BufferBuilder buf = null;
+
+      for (java.util.Map.Entry<Integer, List<BlockPos>> e : ClientState.belay.entrySet()) {
+         List<BlockPos> chain = e.getValue();
+         if (mc.level.getEntity(e.getKey()) instanceof Player climber && !chain.isEmpty()) {
+            Vec3 from = climber.getPosition(partial).add(0.0, 0.85, 0.0);
+            Vec3 top = megamountain.Belay.point(chain.get(0));
+            double straight = from.distanceTo(top);
+            if (straight <= megamountain.Belay.ROPE + 6.0) {
+               if (buf == null) {
+                  RenderSystem.disableBlend();
+                  RenderSystem.enableDepthTest();
+                  RenderSystem.depthMask(true);
+                  RenderSystem.disableCull();
+                  RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                  buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+               }
+
+               boolean taut = climber == mc.player ? ClientState.hung : !climber.onGround() && ClientState.remote.get(e.getKey()) == null;
+               strand(buf, m, mc.level, from, top, taut ? 0.0 : Math.min(0.6, straight * 0.12));
+
+               for (int i = 1; i < chain.size(); i++) {
+                  strand(buf, m, mc.level, megamountain.Belay.point(chain.get(i - 1)), megamountain.Belay.point(chain.get(i)), 0.06);
+               }
+            }
+         }
+      }
+
+      if (buf != null) {
+         MeshData mesh = buf.build();
+         if (mesh != null) {
+            BufferUploader.drawWithShader(mesh);
+         }
+
+         RenderSystem.enableCull();
       }
    }
 
@@ -232,7 +310,9 @@ public final class ClimbView {
          boolean gripped = a.equals(ClientState.grip[0]) || a.equals(ClientState.grip[1]);
          float fade = Mth.clamp((float)((SHOWN - at.distanceTo(eye)) / 1.2), 0.0F, 1.0F);
          float alpha = (gripped ? 1.0F : (aimed ? 0.95F : (reach ? 0.9F : 0.4F))) * fade;
-         int rgb = gripped ? 0xFFFFFF : (aimed && reach ? 0xFFC23A : (aimed ? 0xFF7A66 : 0x8FE9FF));
+         // Loose holds show duller and browner: they bear a quick pull, not a rest.
+         boolean loose = a.life(p.level()) > 0;
+         int rgb = gripped ? (loose ? 0xFFB08A : 0xFFFFFF) : (aimed && reach ? (loose ? 0xE0864A : 0xFFC23A) : (aimed ? 0xFF7A66 : (loose ? 0xC9A27A : 0x8FE9FF)));
          int color = (int)(alpha * 255.0F) << 24 | rgb;
          float r = aimed && reach ? 0.085F : 0.065F;
          float t = aimed && reach ? 0.022F : 0.016F;
@@ -240,7 +320,13 @@ public final class ClimbView {
             quad(buf, m, at, a.face(), -r, -r, r, r, color);
          } else {
             // Top, sides and two feet, like a staple driven into the wall.
-            quad(buf, m, at, a.face(), -r, r - t, r, r, color);
+            if (loose) {
+               // A gap in the top bar: the staple is cracked.
+               quad(buf, m, at, a.face(), -r, r - t, -r * 0.3F, r, color);
+               quad(buf, m, at, a.face(), r * 0.3F, r - t, r, r, color);
+            } else {
+               quad(buf, m, at, a.face(), -r, r - t, r, r, color);
+            }
             quad(buf, m, at, a.face(), -r, -r, -r + t, r - t, color);
             quad(buf, m, at, a.face(), r - t, -r, r, r - t, color);
             quad(buf, m, at, a.face(), -r + t, -r, -r * 0.35F, -r + t, color);

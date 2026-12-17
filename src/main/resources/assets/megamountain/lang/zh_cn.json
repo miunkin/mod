@@ -200,7 +200,7 @@
   "message.megamountain.fixed_rope.no_room": "下方没有空间悬挂绳索",
   "message.megamountain.fixed_rope.done": "已固定 %s 格绳索。朝岩壁推进可攀爬，松手可下降，潜行可停住。",
   "message.megamountain.fixed_rope.hint": "从岩钉上挂下固定绳",
-  "message.megamountain.clipped_in": "已扣挂——48 格范围内有保护",
+  "message.megamountain.clipped_in": "已扣挂——绳索会在此保护点下方接住坠落",
   "message.megamountain.summit_halfway": "登顶只是一半。活着回到大本营。",
   "message.megamountain.need_axe": "空手只能抓住岩石——冰和雪需要这只手拿着冰镐",
   "message.megamountain.arms_out": "你的手臂撑不住了！",
@@ -304,5 +304,9 @@
   "message.megamountain.ladder.no_gap": "这里没有需要架桥的缺口",
   "message.megamountain.ladder.no_far_side": "%s格内没有对岸",
   "message.megamountain.ladder.need": "这个缺口需要%s节梯子",
-  "command.megamountain.nothing_to_fall": "你上方没有可崩落的岩壁或冰，或者雪崩已在进行"
+  "command.megamountain.nothing_to_fall": "你上方没有可崩落的岩壁或冰，或者雪崩已在进行",
+  "message.megamountain.hold_broke": "支点崩落了！",
+  "message.megamountain.piton_dull": "已扣挂——但岩钉敲入时声音发闷：岩质差，可能承受不住坠落",
+  "message.megamountain.piton_ripped": "岩钉被拔出了！",
+  "message.megamountain.rope_out": "绳索用尽——你已失去保护"
 }

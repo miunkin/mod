@@ -200,7 +200,7 @@
   "message.megamountain.fixed_rope.no_room": "Unten ist kein Platz, um ein Seil aufzuhängen",
   "message.megamountain.fixed_rope.done": "%s Blöcke Fixseil angebracht. In die Wand drücken zum Klettern, loslassen zum Abseilen, schleichen zum Anhalten.",
   "message.megamountain.fixed_rope.hint": "Hänge ein Fixseil an einen Felshaken",
-  "message.megamountain.clipped_in": "Eingehängt - du bist im Umkreis von 48 Blöcken gesichert",
+  "message.megamountain.clipped_in": "Eingehängt - das Seil fängt einen Sturz unterhalb dieses Punkts",
   "message.megamountain.summit_halfway": "Der Gipfel ist nur die halbe Strecke. Kehre lebend ins Basislager zurück.",
   "message.megamountain.need_axe": "Die bloße Hand hält nur an Fels - für Eis und Schnee braucht diese Hand einen Eispickel",
   "message.megamountain.arms_out": "Deine Arme versagen!",
@@ -304,5 +304,9 @@
   "message.megamountain.ladder.no_gap": "Hier gibt es keine Lücke zu überbrücken",
   "message.megamountain.ladder.no_far_side": "Kein gegenüberliegender Rand innerhalb von %s Blöcken",
   "message.megamountain.ladder.need": "Diese Lücke braucht %s Leitersegmente",
-  "command.megamountain.nothing_to_fall": "Über dir ist weder Fels noch Eis, das abbrechen könnte, oder es läuft bereits eine Lawine"
+  "command.megamountain.nothing_to_fall": "Über dir ist weder Fels noch Eis, das abbrechen könnte, oder es läuft bereits eine Lawine",
+  "message.megamountain.hold_broke": "Der Griff ist ausgebrochen!",
+  "message.megamountain.piton_dull": "Eingehängt - aber der Haken klang dumpf: schlechter Fels, er hält einen Sturz vielleicht nicht",
+  "message.megamountain.piton_ripped": "Der Haken ist ausgerissen!",
+  "message.megamountain.rope_out": "Seil aus - du bist nicht mehr gesichert"
 }

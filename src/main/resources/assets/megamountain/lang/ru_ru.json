@@ -200,7 +200,7 @@
   "message.megamountain.fixed_rope.no_room": "Внизу нет места для перил",
   "message.megamountain.fixed_rope.done": "Навешено %s бл. перил. Прижмитесь к стене, чтобы лезть, отпустите, чтобы спуститься, присядьте, чтобы остановиться.",
   "message.megamountain.fixed_rope.hint": "Навесьте перила с крюка",
-  "message.megamountain.clipped_in": "Вы на страховке — в пределах 48 блоков",
+  "message.megamountain.clipped_in": "Вы на страховке — верёвка удержит срыв ниже этой точки",
   "message.megamountain.summit_halfway": "Вершина — только полпути. Вернитесь в базовый лагерь живым.",
   "message.megamountain.need_axe": "Голая рука держится только за скалу — для льда и снега нужен ледоруб в этой руке",
   "message.megamountain.arms_out": "Руки не держат!",
@@ -304,5 +304,9 @@
   "message.megamountain.ladder.no_gap": "Здесь нечего перекрывать",
   "message.megamountain.ladder.no_far_side": "Нет дальнего края в пределах %s блоков",
   "message.megamountain.ladder.need": "Для этого провала нужно секций лестницы: %s",
-  "command.megamountain.nothing_to_fall": "Над вами нет скалы или льда, откуда могло бы что-то упасть, либо лавина уже идёт"
+  "command.megamountain.nothing_to_fall": "Над вами нет скалы или льда, откуда могло бы что-то упасть, либо лавина уже идёт",
+  "message.megamountain.hold_broke": "Зацепка отломилась!",
+  "message.megamountain.piton_dull": "Вы на страховке — но крюк вошёл глухо: порода плохая, срыв он может не удержать",
+  "message.megamountain.piton_ripped": "Крюк вырвало!",
+  "message.megamountain.rope_out": "Верёвка кончилась — вы без страховки"
 }

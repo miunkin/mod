@@ -200,7 +200,7 @@
   "message.megamountain.fixed_rope.no_room": "Pas de place en dessous pour accrocher une corde",
   "message.megamountain.fixed_rope.done": "%s blocs de corde fixés. Poussez vers la paroi pour grimper, lâchez pour descendre en rappel, accroupissez-vous pour vous arrêter.",
   "message.megamountain.fixed_rope.hint": "Accrochez une corde fixe à un piton",
-  "message.megamountain.clipped_in": "Encordé - vous êtes assuré dans un rayon de 48 blocs",
+  "message.megamountain.clipped_in": "Encordé - la corde retiendra une chute sous ce point",
   "message.megamountain.summit_halfway": "Le sommet n'est que la moitié du chemin. Revenez vivant au camp de base.",
   "message.megamountain.need_axe": "Une main nue ne tient que sur le rocher - la glace et la neige demandent un piolet dans cette main",
   "message.megamountain.arms_out": "Vos bras lâchent !",
@@ -304,5 +304,9 @@
   "message.megamountain.ladder.no_gap": "Aucun vide à franchir ici",
   "message.megamountain.ladder.no_far_side": "Pas de bord opposé à moins de %s blocs",
   "message.megamountain.ladder.need": "Ce vide demande %s sections d'échelle",
-  "command.megamountain.nothing_to_fall": "Il n'y a ni falaise ni glace au-dessus de vous, ou une avalanche est déjà en cours"
+  "command.megamountain.nothing_to_fall": "Il n'y a ni falaise ni glace au-dessus de vous, ou une avalanche est déjà en cours",
+  "message.megamountain.hold_broke": "La prise a cassé !",
+  "message.megamountain.piton_dull": "Encordé - mais le piton a sonné creux : mauvais rocher, il pourrait ne pas tenir une chute",
+  "message.megamountain.piton_ripped": "Le piton s'est arraché !",
+  "message.megamountain.rope_out": "Bout de corde - vous n'êtes plus assuré"
 }

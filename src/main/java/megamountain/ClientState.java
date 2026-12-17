@@ -27,6 +27,14 @@ public final class ClientState {
    public static int gripDirty;
    /** Holds of the other climbers in view, by entity id. */
    public static final java.util.Map<Integer, Anchor[]> remote = new java.util.concurrent.ConcurrentHashMap<>();
+   /** The pieces each roped climber in view is clipped to, the top one first, by entity id. */
+   public static final java.util.Map<Integer, java.util.List<net.minecraft.core.BlockPos>> belay = new java.util.concurrent.ConcurrentHashMap<>();
+   /** The local rope: the piece it runs to, how much is out, and whether the climber hangs on it. */
+   public static net.minecraft.core.BlockPos ropeTop;
+   public static double ropeLen;
+   public static boolean hung;
+   /** Holds that broke off, and when (in milliseconds) they may be forgotten. */
+   public static final java.util.Map<Anchor, Long> broken = new java.util.concurrent.ConcurrentHashMap<>();
    public static volatile float cap = 100.0F;
    public static volatile float water = 100.0F;
    public static float waterAlpha;
@@ -65,6 +73,24 @@ public final class ClientState {
       resting = p.resting();
       cap = p.cap();
       water = p.water();
+   }
+
+   public static void apply(Net.Belay p) {
+      if (p.chain().isEmpty()) {
+         belay.remove(p.entity());
+      } else {
+         belay.put(p.entity(), p.chain());
+      }
+   }
+
+   public static void apply(Net.HoldBroke p) {
+      broken.put(p.anchor(), System.currentTimeMillis() + 300000L);
+
+      for (int arm = 0; arm < 2; arm++) {
+         if (p.anchor().equals(grip[arm])) {
+            grip[arm] = null;
+         }
+      }
    }
 
    public static void apply(Net.GripSync p, int localId) {
@@ -120,6 +146,10 @@ public final class ClientState {
       gripDirty = 0;
       climbMode = 0;
       remote.clear();
+      belay.clear();
+      broken.clear();
+      ropeTop = null;
+      hung = false;
    }
 
    public static Weather weather() {
