@@ -20,6 +20,10 @@ neoForge {
     runs {
         client {
             client()
+            // e.g. -PmcArgs="--quickPlayMultiplayer localhost"
+            if (project.hasProperty('mcArgs')) {
+                programArguments.addAll(project.property('mcArgs').toString().split(' '))
+            }
         }
         server {
             server()

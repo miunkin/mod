@@ -176,7 +176,7 @@ public final class ModBlocks {
       @Override
       protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
          if (!level.isClientSide && !ModItems.clipRope(player, level, pos)) {
-            player.displayClientMessage(Component.literal("Carry a Climbing Rope to clip in here"), true);
+            player.displayClientMessage(Component.translatable("message.megamountain.rope_needed"), true);
          }
 
          return InteractionResult.sidedSuccess(level.isClientSide);
@@ -185,8 +185,8 @@ public final class ModBlocks {
 
    public static class RadioBlock extends Block {
       public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-      private static final VoxelShape Z = Block.box(2.0, 0.0, 5.0, 14.0, 10.0, 11.0);
-      private static final VoxelShape X = Block.box(5.0, 0.0, 2.0, 11.0, 10.0, 14.0);
+      private static final VoxelShape Z = Block.box(2.0, 0.0, 4.0, 14.0, 10.0, 12.0);
+      private static final VoxelShape X = Block.box(4.0, 0.0, 2.0, 12.0, 10.0, 14.0);
 
       public RadioBlock(Properties properties) {
          super(properties);
@@ -321,7 +321,7 @@ public final class ModBlocks {
             }
 
             level.playSound(null, pos, ModSounds.ROPE_UNCOIL.get(), SoundSource.PLAYERS, 0.8F, 1.2F);
-            player.displayClientMessage(Component.literal("Rope coiled"), true);
+            player.displayClientMessage(Component.translatable("message.megamountain.rope_coiled"), true);
             return InteractionResult.SUCCESS;
          }
       }
@@ -339,6 +339,11 @@ public final class ModBlocks {
       @Override
       protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
          builder.add(FACING);
+      }
+
+      @Override
+      public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+         return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
       }
 
       @Override
@@ -395,11 +400,11 @@ public final class ModBlocks {
             ItemStack thermos = emptyThermos(stack) ? stack : (stack.is(Items.GLASS_BOTTLE) ? ItemStack.EMPTY : find(inv, ModBlocks.StoveBlock::emptyThermos));
             ItemStack bottle = stack.is(Items.GLASS_BOTTLE) ? stack : (thermos.isEmpty() ? find(inv, s -> s.is(Items.GLASS_BOTTLE)) : ItemStack.EMPTY);
             if (ice.isEmpty()) {
-               player.displayClientMessage(Component.literal("Nothing to melt - bring snowballs or a block of snow"), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.stove.no_snow"), true);
             } else if (!thermos.isEmpty()) {
                thermos.setDamageValue(0);
                ice.shrink(1);
-               player.displayClientMessage(Component.literal("Thermos filled with hot tea").withStyle(ChatFormatting.GREEN), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.stove.thermos").withStyle(ChatFormatting.GREEN), true);
                level.playSound(null, pos, ModSounds.STOVE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             } else if (!bottle.isEmpty()) {
                bottle.shrink(1);
@@ -409,10 +414,10 @@ public final class ModBlocks {
                   player.drop(water, false);
                }
 
-               player.displayClientMessage(Component.literal("Melted a bottle of water").withStyle(ChatFormatting.GREEN), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.stove.bottle").withStyle(ChatFormatting.GREEN), true);
                level.playSound(null, pos, ModSounds.STOVE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             } else {
-               player.displayClientMessage(Component.literal("Melted snow needs a Thermos or a Glass Bottle to go into"), true);
+               player.displayClientMessage(Component.translatable("message.megamountain.stove.no_container"), true);
             }
 
             return ItemInteractionResult.SUCCESS;
@@ -422,7 +427,7 @@ public final class ModBlocks {
       @Override
       protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
          if (!level.isClientSide) {
-            player.displayClientMessage(Component.literal("Stove: use snow on it to melt water, or raw food to cook it"), true);
+            player.displayClientMessage(Component.translatable("message.megamountain.stove.hint"), true);
          }
 
          return InteractionResult.sidedSuccess(level.isClientSide);
@@ -494,7 +499,7 @@ public final class ModBlocks {
       protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
          if (!level.isClientSide && level.getBlockEntity(pos) instanceof ModBlocks.SummitFlagBlockEntity flag && !flag.planter.isEmpty()) {
             player.displayClientMessage(
-               Component.literal("Planted by " + flag.planter + " on day " + flag.day + " at altitude " + pos.getY()).withStyle(ChatFormatting.GOLD), true
+               Component.translatable("message.megamountain.flag.planted_by", flag.planter, flag.day, pos.getY()).withStyle(ChatFormatting.GOLD), true
             );
          }
 

@@ -1,1 +1,57 @@
-# mod
+# Mega Mountains
+
+A NeoForge mod for Minecraft 1.21.1 that adds colossal expedition mountains towering far above the vanilla
+height limit: one distinct summit, knife-edge ridges, glaciers with crevasses, an icefall, rock bands, thin air
+and a normal route with camps, modelled on real mountaineering lines. Bring an ice axe, a down suit, oxygen and
+a flag for the summit, and watch the weather.
+
+## Building
+
+Requires JDK 21.
+
+```
+./gradlew build
+```
+
+The mod JAR is written to `build/libs/`. `./gradlew runClient` and `./gradlew runServer` start a development
+game with the mod loaded.
+
+## Climbing
+
+Hold an Ice Axe and walk into a wall.
+
+| Input | Action |
+| --- | --- |
+| Forward (into the wall) | Climb, and haul over the lip at the top |
+| Back | Climb down |
+| Left / right | Traverse |
+| Sneak | Lock off and hold position |
+| Nothing | Hang (slowly costs stamina) |
+| Jump | Push off the wall |
+
+Steep ice needs an axe in each hand. Rest beside a Piton, and hang a Fixed Rope from one to leave a pitch
+climbable for a fraction of the effort.
+
+## Commands
+
+`/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
+subcommands teleport to the camps and set the mountain weather and difficulty.
+
+## What changed in 1.5.0
+
+- **Mountains**: massifs are no longer radial pinwheels. Ridges meander, open faces carry buttresses and
+  gullies, secondary crests have towers and notches, strata dip across the mountain, twin summits are broader,
+  and glaciers end in tongues that pinch out against the ridges. The normal route and its camps are unchanged.
+- **Climbing**: steered from the real movement keys (see the table above) with a swing-plant-pull rhythm,
+  a mantle at the top of a wall, and no more sticking to walls you only brush past. Hanging in place no longer
+  risks the server's flight check.
+- **Climbing visuals**: animated axes in first person, a third-person pose with alternating arms and the body
+  square to the wall, chips flying where the picks actually land.
+- **Localization**: every message, HUD line, tooltip, sign, command reply and advancement is translatable.
+  Shipped languages: English, Russian, Ukrainian, German, French, Spanish and Simplified Chinese.
+- **Models**: detailed block models for the piton, fixed rope, radio, stove and tent pack, 3D in-hand models
+  for the tools, richer armor and a properly waving summit flag.
+
+## License
+
+MIT
