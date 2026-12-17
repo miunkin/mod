@@ -2,15 +2,21 @@ package megamountain;
 
 import megamountain.shape.Mountain;
 import megamountain.shape.Noise;
+import net.minecraft.network.chat.Component;
 
 public enum Weather {
-   CLEAR("Clear skies"),
-   WIND("High winds"),
-   SNOW("Heavy snowfall"),
-   BLIZZARD("Blizzard");
+   CLEAR("weather.megamountain.clear"),
+   WIND("weather.megamountain.wind"),
+   SNOW("weather.megamountain.snow"),
+   BLIZZARD("weather.megamountain.blizzard");
 
    public static final int SLOT = 6000;
    public final String label;
+
+   public Component text() {
+      return Component.translatable(this.label);
+   }
+
    private static volatile Weather forced;
    private static volatile long forcedUntil;
 
