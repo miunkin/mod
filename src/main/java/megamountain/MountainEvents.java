@@ -68,7 +68,7 @@ public class MountainEvents {
    private static final String[] COMPASS = new String[]{"compass.megamountain.north", "compass.megamountain.north_east", "compass.megamountain.east", "compass.megamountain.south_east", "compass.megamountain.south", "compass.megamountain.south_west", "compass.megamountain.west", "compass.megamountain.north_west"};
    private static final WeakHashMap<ServerPlayer, MountainEvents.State> states = new WeakHashMap<>();
    public static final String[] RISK = new String[]{"risk.megamountain.low", "risk.megamountain.considerable", "risk.megamountain.high"};
-   private static final String[] GUIDE = new String[]{"guide.megamountain.1", "guide.megamountain.2", "guide.megamountain.3", "guide.megamountain.4", "guide.megamountain.5", "guide.megamountain.6", "guide.megamountain.7", "guide.megamountain.8", "guide.megamountain.9"};
+   private static final String[] GUIDE = new String[]{"guide.megamountain.1", "guide.megamountain.2", "guide.megamountain.3", "guide.megamountain.4", "guide.megamountain.5", "guide.megamountain.6", "guide.megamountain.7", "guide.megamountain.8", "guide.megamountain.9", "guide.megamountain.10"};
 
    private static Component duration(long seconds) {
       return Component.translatable("message.megamountain.duration", seconds / 60L, seconds % 60L);
@@ -111,7 +111,7 @@ public class MountainEvents {
       );
    }
 
-   private static CompoundTag saved(ServerPlayer p) {
+   static CompoundTag saved(ServerPlayer p) {
       CompoundTag root = p.getPersistentData();
       if (!root.contains("PlayerPersisted")) {
          root.put("PlayerPersisted", new CompoundTag());
@@ -373,6 +373,7 @@ public class MountainEvents {
       }
 
       Belay.local(p, ClientState.jumpHeld);
+      Falls.local(p);
       ClientState.climbMode = mode;
    }
 
@@ -384,6 +385,7 @@ public class MountainEvents {
          climb(player, s);
          Belay.tick(player, s);
          Load.tick(player, s);
+         Falls.tick(player, s);
          this.stamina(player, s);
          if (player.tickCount % 20 == 0) {
             this.refresh(player, s);
@@ -434,10 +436,10 @@ public class MountainEvents {
             + (storm ? 0.4F : 0.0F)
             + (s.cold >= 2 ? 0.3F : 0.0F)
             + (p.hasEffect(ModItems.ALTITUDE_SICKNESS) ? 0.25F : 0.0F);
-         cap = Math.min(100.0F - s.fatigue * 0.6F, s.water < 25.0F ? 60.0F : 100.0F);
+         cap = Math.min(Math.min(100.0F - s.fatigue * 0.6F, s.water < 25.0F ? 60.0F : 100.0F), Falls.cap(p));
          float recover = (1.0F - s.fatigue / 200.0F) * (s.water < 25.0F ? 0.5F : 1.0F);
          // Every kilogram over a comfortable load hangs from the arms too.
-         float heavy = 1.0F + 0.8F * s.burden;
+         float heavy = (1.0F + 0.8F * s.burden) * Falls.strain(p);
          s.resting = 0;
          float change;
          if (roped) {
@@ -608,23 +610,8 @@ public class MountainEvents {
             }
          }
 
-         if (!crampons
-            && player.onGround()
-            && moved > 1.2
-            && moved < 8.0
-            && s.cooldown < 80
-            && y > (double)(snowline(m) - 40)
-            && (icy(under) && r.nextInt(4) == 0 || snowy(under) && t.steep > 0.75 && !holdsAxe(player) && r.nextInt(9) == 0)) {
-            double dx = t.steep > 0.15 ? t.dx : mvx;
-            double dz = t.steep > 0.15 ? t.dz : mvz;
-            player.setDeltaMovement(dx * 0.55, 0.12, dz * 0.55);
-            player.hurtMarked = true;
-            player.playNotifySound(SoundEvents.GLASS_STEP, SoundSource.PLAYERS, 1.0F, 0.6F);
-            player.displayClientMessage(
-               Component.translatable(icy(under) ? "message.megamountain.slip_ice" : "message.megamountain.slip_snow")
-                  .withStyle(ChatFormatting.YELLOW),
-               true
-            );
+         if (s.cooldown < 80) {
+            Falls.slip(player, s, crampons);
          }
 
          if (s.cooldown <= 0 && s.exposed && !Hazards.avalancheNear(player)) {

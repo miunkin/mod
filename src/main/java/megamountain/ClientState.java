@@ -49,6 +49,19 @@ public final class ClientState {
    public static volatile int slide;
    public static volatile float slideX;
    public static volatile float slideZ;
+   /** The local player's sliding fall: its velocity over the ground, how long it has lasted, and what it runs over. */
+   public static boolean sliding;
+   public static double slideVx;
+   public static double slideVz;
+   public static int slideAge;
+   public static int slideStill;
+   public static int slideAir;
+   public static int slideKind;
+   public static boolean slidePosed;
+   /** Whether the sliding player holds the key that digs the axe in. */
+   public static boolean arrest;
+   /** Seconds each injury of the local player still needs, indexed as in {@link Falls}. */
+   public static final int[] injury = new int[3];
    public static float staminaShown = 100.0F;
    public static float staminaAlpha;
    public static volatile float windAngle;
@@ -96,6 +109,29 @@ public final class ClientState {
       } else {
          belay.put(p.entity(), p.chain());
       }
+   }
+
+   public static void apply(Net.Slide p, net.minecraft.world.entity.player.Player local) {
+      if (p.entity() == local.getId()) {
+         sliding = p.on();
+         arrest = false;
+         if (p.on()) {
+            slideVx = p.vx();
+            slideVz = p.vz();
+            slideAge = 0;
+            slideStill = 0;
+            slideAir = 0;
+         }
+      } else if (local.level().getEntity(p.entity()) instanceof net.minecraft.world.entity.player.Player other) {
+         // The game works out the pose of other players itself and would stand a slider up.
+         other.setForcedPose(p.on() ? net.minecraft.world.entity.Pose.SWIMMING : null);
+      }
+   }
+
+   public static void apply(Net.Injuries p) {
+      injury[Falls.LEG] = p.leg();
+      injury[Falls.ARM] = p.arm();
+      injury[Falls.HEAD] = p.head();
    }
 
    public static void apply(Net.HoldBroke p) {
@@ -155,6 +191,9 @@ public final class ClientState {
       water = 100.0F;
       cap = 100.0F;
       slide = 0;
+      sliding = false;
+      arrest = false;
+      injury[0] = injury[1] = injury[2] = 0;
       shake = 0;
       risk = 0;
       grip[0] = grip[1] = null;

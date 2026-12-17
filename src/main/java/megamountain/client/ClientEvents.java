@@ -54,11 +54,65 @@ public class ClientEvents {
    private static float kick;
    private static boolean hasAltimeter;
    private static float pulse;
+   private static final String[] INJURY = new String[]{"hud.megamountain.injury_leg", "hud.megamountain.injury_arm", "hud.megamountain.injury_head"};
 
    @SubscribeEvent
    public void onLogout(LoggingOut event) {
       ClientState.reset();
       this.windLoop = this.stormLoop = this.breathLoop = null;
+   }
+
+   /** A respawn or a change of dimension ends a slide: the player it was carrying is gone. */
+   @SubscribeEvent
+   public void onClone(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone event) {
+      ClientState.sliding = false;
+      ClientState.slidePosed = false;
+      ClientState.arrest = false;
+   }
+
+   /**
+    * A sliding climber cannot walk or jump out of it, and the sneak key digs the axe in instead of crouching, which
+    * would stop them at the first edge. An injured leg does not run.
+    */
+   @SubscribeEvent
+   public void onFallInput(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event) {
+      net.minecraft.client.player.Input in = event.getInput();
+      if (ClientState.sliding) {
+         ClientState.arrest = in.shiftKeyDown;
+         in.shiftKeyDown = false;
+         in.jumping = false;
+         in.up = in.down = in.left = in.right = false;
+         in.forwardImpulse = 0.0F;
+         in.leftImpulse = 0.0F;
+      } else {
+         ClientState.arrest = false;
+         if (ClientState.injury[megamountain.Falls.LEG] > 0 && !event.getEntity().getAbilities().flying) {
+            in.forwardImpulse = Math.min(in.forwardImpulse, 0.79F);
+         }
+      }
+   }
+
+   private void falling(ClientLevel level, LocalPlayer player) {
+      if (ClientState.injury[megamountain.Falls.LEG] > 0 && player.isSprinting() && !player.getAbilities().flying && !player.isInWater()) {
+         player.setSprinting(false);
+      }
+
+      if (ClientState.sliding && ClientState.slideKind <= megamountain.Falls.POWDER && player.onGround()) {
+         RandomSource r = level.random;
+         double speed = Math.hypot(ClientState.slideVx, ClientState.slideVz);
+
+         for (int i = 0; i < 2 + (int)(speed * 10.0); i++) {
+            level.addParticle(
+               ModBlocks.SPINDRIFT.get(),
+               player.getX() + (r.nextDouble() - 0.5) * 1.2,
+               player.getY() + 0.1 + r.nextDouble() * 0.5,
+               player.getZ() + (r.nextDouble() - 0.5) * 1.2,
+               ClientState.slideVx * 0.5,
+               0.04 + r.nextDouble() * 0.08,
+               ClientState.slideVz * 0.5
+            );
+         }
+      }
    }
 
    @SubscribeEvent
@@ -76,6 +130,7 @@ public class ClientEvents {
          this.climbing(level, player);
          this.legs(level);
          this.slide(level, player);
+         this.falling(level, player);
          kick = Math.max(0.0F, kick - 0.25F);
          if (player.tickCount % 20 == 0) {
             hasAltimeter = player.getInventory().contains(new ItemStack(ModItems.ALTIMETER.get()));
@@ -281,6 +336,20 @@ public class ClientEvents {
             event.setRoll(event.getRoll() + Mth.sin(t * 1.7F) * k * 0.8F);
          }
 
+         if (ClientState.sliding) {
+            // Going down the slope on your front, thrown about more the faster it goes.
+            float v = (float)Math.min(1.2, Math.hypot(ClientState.slideVx, ClientState.slideVz));
+            float dig = ClientState.arrest ? 1.6F : 0.6F;
+            event.setRoll(event.getRoll() + Mth.sin(t * 0.9F) * (4.0F + 20.0F * v) + Mth.sin(t * 3.1F) * dig * (0.5F + 2.0F * v));
+            event.setPitch(event.getPitch() + Mth.sin(t * 1.3F + 1.0F) * (1.5F + 7.0F * v) + Mth.sin(t * 4.7F) * dig);
+         }
+
+         if (ClientState.injury[megamountain.Falls.HEAD] > 0) {
+            float k = Math.min(1.0F, (float)ClientState.injury[megamountain.Falls.HEAD] / 30.0F);
+            event.setRoll(event.getRoll() + (Mth.sin(t * 0.05F) * 2.5F + Mth.sin(t * 0.13F)) * k);
+            event.setPitch(event.getPitch() + Mth.sin(t * 0.07F + 2.0F) * 1.2F * k);
+         }
+
          event.setRoll(event.getRoll() + ClimbAnim.sway(player, (float)event.getPartialTick()));
          if (kick > 0.0F) {
             event.setPitch(event.getPitch() + kick * 0.9F);
@@ -331,6 +400,17 @@ public class ClientEvents {
             g.fill(0, 0, g.guiWidth(), g.guiHeight(), (int)(Math.max(0.0F, a) * 255.0F) << 24 | 16054267);
          }
 
+         if (ClientState.sliding && ClientState.slideKind <= megamountain.Falls.POWDER) {
+            tint(g, 0.9F, 0.93F, 0.97F, (float)Math.min(0.5, Math.hypot(ClientState.slideVx, ClientState.slideVz) * 0.7));
+         }
+
+         if (ClientState.injury[megamountain.Falls.HEAD] > 0) {
+            // A concussion: the view dims and closes in, in slow waves.
+            float k = Math.min(1.0F, (float)ClientState.injury[megamountain.Falls.HEAD] / 30.0F);
+            g.fill(0, 0, g.guiWidth(), g.guiHeight(), (int)(k * (40.0F + 28.0F * Mth.sin(t * 0.045F))) << 24 | 0x101018);
+            tint(g, 0.0F, 0.0F, 0.0F, k * (0.55F + 0.25F * Mth.sin(t * 0.09F)));
+         }
+
          if (ClientState.exhausted || ClientState.stamina < 25.0F) {
             float low = ClientState.exhausted ? 1.0F : 1.0F - ClientState.stamina / 25.0F;
             tint(g, 0.0F, 0.0F, 0.0F, low * (0.45F + 0.15F * Mth.sin(t * 0.35F)));
@@ -361,6 +441,35 @@ public class ClientEvents {
          int rgb = burden <= 0.0F ? 0xA0A8B0 : (burden < 0.5F ? 0xF6D062 : 0xFF8060);
          var font = Minecraft.getInstance().font;
          g.drawString(font, text, x - 6 - font.width(text), y - 2, (int)(alpha * 255.0F) << 24 | rgb, true);
+      }
+   }
+
+   /** The prompt of a sliding fall in the middle of the screen, and the injuries in the bottom right corner. */
+   private static void drawFalls(GuiGraphics g, Minecraft mc, LocalPlayer player) {
+      var font = mc.font;
+      if (ClientState.sliding) {
+         Component key = mc.options.keyShift.getTranslatedKeyMessage();
+         boolean axe = megamountain.MountainEvents.holdsAxe(player);
+         Component title = Component.translatable("hud.megamountain.sliding");
+         Component hint = Component.translatable(
+            !axe ? "hud.megamountain.arrest_no_axe" : (ClientState.arrest ? "hud.megamountain.arresting" : "hud.megamountain.arrest"), key
+         );
+         int y = g.guiHeight() / 2 + 22;
+         g.drawString(font, title, (g.guiWidth() - font.width(title)) / 2, y, player.tickCount / 4 % 2 == 0 ? 0xFFFF5040 : 0xFFFFD0C0, true);
+         g.drawString(font, hint, (g.guiWidth() - font.width(hint)) / 2, y + 12, !axe ? 0xFFFF8060 : (ClientState.arrest ? 0xFF9FE0A0 : 0xFFF6D062), true);
+      }
+
+      if (!player.isCreative() && !player.isSpectator()) {
+         int y = g.guiHeight() - 14;
+
+         for (int i = 2; i >= 0; i--) {
+            int left = ClientState.injury[i];
+            if (left > 0) {
+               Component text = Component.translatable(INJURY[i], String.format("%d:%02d", left / 60, left % 60));
+               g.drawString(font, text, g.guiWidth() - 5 - font.width(text), y, i == megamountain.Falls.HEAD ? 0xFFC8A0FF : 0xFFFF8060, true);
+               y -= 11;
+            }
+         }
       }
    }
 
@@ -429,6 +538,7 @@ public class ClientEvents {
       LocalPlayer player = mc.player;
       if (player != null && !mc.options.hideGui) {
          drawStamina(g, player);
+         drawFalls(g, mc, player);
          if (ClientState.on) {
             ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
             boolean mask = ModItems.isMask(head);

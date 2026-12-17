@@ -156,7 +156,7 @@ public final class Belay {
 
    /** The client's rope came tight at {@code speed} blocks a tick, or is still tight (speed 0). */
    static void caught(Player player, Net.Catch msg) {
-      if (!(player instanceof ServerPlayer p) || p.onGround() || !hasRope(p)) {
+      if (!(player instanceof ServerPlayer p) || p.onGround() && !Falls.sliding(p) || !hasRope(p)) {
          return;
       }
 
@@ -194,6 +194,7 @@ public final class Belay {
          p.hurt(p.damageSources().fall(), (speed - 1.0F) * 5.0F * Config.harm());
          // Being hurt would send the server's idea of the velocity, a free fall, and throw the climber off the rope.
          p.hurtMarked = false;
+         Falls.hardCatch(p, speed);
       }
 
       double pull = weakness(level, top) * Mth.clamp(speed, 0.5, 1.6);
@@ -241,7 +242,8 @@ public final class Belay {
       }
 
       ClientState.ropeTop = top;
-      boolean secure = p.onGround()
+      // A roped climber sliding down a slope is stopped by the rope like one falling off a wall.
+      boolean secure = p.onGround() && !ClientState.sliding
          || Climbing.hands(p) > 0
          || p.isInWater()
          || p.getAbilities().flying

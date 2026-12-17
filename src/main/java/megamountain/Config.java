@@ -34,6 +34,10 @@ public final class Config {
       .define("encumbrance", true);
    public static final BooleanValue HAZARDS = B.comment("Objective hazards: avalanches, rockfall, falling ice, collapsing snow bridges and slips on bare ice.")
       .define("objectiveHazards", true);
+   public static final BooleanValue FALLS = B.comment(
+         "Falls: a slip on steep ground becomes a slide that has to be stopped with the axe, landings are as hard as the ground, and hard ones leave injuries."
+      )
+      .define("falls", true);
    public static final EnumValue<Config.Difficulty> DIFFICULTY = B.comment(
          "How hard the mountain is: CASUAL, STANDARD or EXPEDITION. Also set in game with /megamountain difficulty."
       )

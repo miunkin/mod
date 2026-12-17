@@ -2,6 +2,7 @@
  "values": [
   "megamountain:hypoxia",
   "megamountain:hypothermia",
-  "megamountain:avalanche"
+  "megamountain:avalanche",
+  "megamountain:slide"
  ]
 }

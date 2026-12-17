@@ -17,7 +17,7 @@ public final class Net {
    }
 
    public static void register(RegisterPayloadHandlersEvent event) {
-      PayloadRegistrar r = event.registrar("6");
+      PayloadRegistrar r = event.registrar("7");
       r.playToClient(Net.MountainSync.TYPE, Net.MountainSync.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Vitals.TYPE, Net.Vitals.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Cue.TYPE, Net.Cue.CODEC, (payload, ctx) -> ClientState.apply(payload));
@@ -27,6 +27,9 @@ public final class Net {
       r.playToClient(Net.HoldBroke.TYPE, Net.HoldBroke.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Pack.TYPE, Net.Pack.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToServer(Net.Catch.TYPE, Net.Catch.CODEC, (payload, ctx) -> megamountain.Belay.caught(ctx.player(), payload));
+      r.playToClient(Net.Slide.TYPE, Net.Slide.CODEC, (payload, ctx) -> ClientState.apply(payload, ctx.player()));
+      r.playToServer(Net.SlideReport.TYPE, Net.SlideReport.CODEC, (payload, ctx) -> Falls.report(ctx.player(), payload));
+      r.playToClient(Net.Injuries.TYPE, Net.Injuries.CODEC, (payload, ctx) -> ClientState.apply(payload));
    }
 
    /** Client to server: what one arm now holds, or null for a hand taken off the wall. */
@@ -170,6 +173,52 @@ public final class Net {
 
       @Override
       public Type<Net.Vitals> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: a climber has gone down and is sliding, starting at this velocity, or has stopped. */
+   public static record Slide(int entity, boolean on, float vx, float vz) implements CustomPacketPayload {
+      public static final Type<Net.Slide> TYPE = Net.key("slide");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Slide> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeVarInt(p.entity);
+         buf.writeBoolean(p.on);
+         buf.writeFloat(p.vx);
+         buf.writeFloat(p.vz);
+      }, buf -> new Net.Slide(buf.readVarInt(), buf.readBoolean(), buf.readFloat(), buf.readFloat()));
+
+      @Override
+      public Type<Net.Slide> type() {
+         return TYPE;
+      }
+   }
+
+   /** Client to server: how the slide is going, see the states in {@link Falls}; the value is the speed, or what a collision took off it. */
+   public static record SlideReport(int state, float value, boolean arrest) implements CustomPacketPayload {
+      public static final Type<Net.SlideReport> TYPE = Net.key("slide_report");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.SlideReport> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeByte(p.state);
+         buf.writeFloat(p.value);
+         buf.writeBoolean(p.arrest);
+      }, buf -> new Net.SlideReport(buf.readByte(), buf.readFloat(), buf.readBoolean()));
+
+      @Override
+      public Type<Net.SlideReport> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: seconds each of the local player's injuries still needs to heal. */
+   public static record Injuries(int leg, int arm, int head) implements CustomPacketPayload {
+      public static final Type<Net.Injuries> TYPE = Net.key("injuries");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Injuries> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeVarInt(p.leg);
+         buf.writeVarInt(p.arm);
+         buf.writeVarInt(p.head);
+      }, buf -> new Net.Injuries(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+
+      @Override
+      public Type<Net.Injuries> type() {
          return TYPE;
       }
    }
