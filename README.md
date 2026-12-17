@@ -1,1 +1,108 @@
-# mod
+# Mega Mountains
+
+A NeoForge mod for Minecraft 1.21.1 that adds colossal expedition mountains towering far above the vanilla
+height limit: one distinct summit, knife-edge ridges, glaciers with crevasses, an icefall, rock bands, thin air
+and a normal route with camps, modelled on real mountaineering lines. Bring an ice axe, a down suit, oxygen and
+a flag for the summit, and watch the weather.
+
+## Building
+
+Requires JDK 21.
+
+```
+./gradlew build
+```
+
+The mod JAR is written to `build/libs/`. `./gradlew runClient` and `./gradlew runServer` start a development
+game with the mod loaded.
+
+## Climbing
+
+Walls are climbed hand over hand on marked holds. Each wall block offers up to two holds, shown as small
+brackets when you are close: rock holds can be gripped bare-handed, ice and snow holds only with an Ice Axe.
+
+| Input | Action |
+| --- | --- |
+| Left mouse button | Swing the left hand (left axe) onto the hold you are looking at |
+| Right mouse button | Swing the right hand (right axe) onto the hold you are looking at |
+| Sneak + mouse button | Take that hand off |
+| Forward / back | Pull up / lower, as far as the holds you are on allow |
+| Left / right | Shift sideways within reach |
+| Jump | Let go of everything |
+
+A hold has to be within arm's reach, and you cannot pull far above your lower hand, so the way up is to move
+one hand at a time. Hanging drains the stamina bar all the time: slowly from two axes with crampons, much faster
+from one hand or bare hands, and faster still while pulling up. When it is empty your hands open and you fall.
+Rest on the ground or hang two-handed beside a Piton, and hang a Fixed Rope from one to leave a pitch climbable
+for a fraction of the effort. In first person your own arms and axes are drawn reaching for the holds.
+
+Brown holds with a cracked bar are loose and break off under load, so do not rest on them. Carry a Climbing
+Rope and clip it to Pitons as you go (right-click a Piton, or place one): a fall is caught when the rope comes
+tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
+
+## Commands
+
+`/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
+subcommands teleport to the camps and set the mountain weather and difficulty.
+
+## What changed in 1.9.0
+
+- **Hold quality**: some holds are loose (about one in five on rock, one in seven on ice, more on snow). They are
+  drawn browner with a cracked top bar. A loose hold bears a quick pull while the other hand is on, then grinds,
+  sheds grit and breaks off; with all your weight on it, or in snowfall and storms, it goes much sooner. A broken
+  hold is gone for a few minutes.
+- **Roped falls**: the Climbing Rope is now a real rope, drawn from your harness through the pitons you clipped.
+  When you come off above the top piton you fall until the rope comes tight, as far below it as you were above
+  it, then swing in and hang. Sneak lowers you, Jump hauls you up, and you can grab holds again. A catch wears the
+  rope, costs stamina and hurts after a long fall; with too much rope out you hit the ground first.
+- **Pitons can rip**: a piton driven into poor rock, or into ice or snow, goes in with a dull sound and a warning,
+  and may pull out under a hard fall. The rope then runs on to the piece below it, if there is one.
+- Fixed: a rope that had already held a fall no longer counted as a rope.
+
+## What changed in 1.8.0
+
+- **Climbing on holds**: walls are no longer climbable anywhere. Every wall face has fixed hold points, marked
+  when you are near, and each hand latches onto one: left mouse button for the left axe, right mouse button for
+  the right. Reach and lock-off limits mean you climb by moving one hand at a time.
+- **Exhaustion**: hanging costs stamina continuously (more from one hand, bare hands or without crampons); arms
+  shake when nearly spent, and at zero you let go and fall.
+- **First-person hands**: your arms, sleeves and axes are drawn reaching from the edges of the view to the holds
+  they are on, and other players see each climber's hands on the right holds.
+
+## What changed in 1.7.0
+
+- **Expedition gear** is rebuilt as worn equipment rather than recoloured armor: a baffled down suit with a
+  collar, zip, chest pocket and cuffs; a climbing harness with gear loops, carabiners and an ice screw; double
+  boots with gaiters and strapped crampons with front points; wrap-around goggles; an oxygen mask with a hose,
+  regulator and a bottle on the back; and helmets with vents and a headlamp. Models and textures are generated
+  by `tools/gear/build.py`, which also renders previews.
+
+## What changed in 1.6.0
+
+- **Crevasse Ladder**: a craftable aluminium ladder that bridges gaps up to six blocks wide. Use it on the rim
+  and the whole span is laid to the far side, one ladder per block; remove a section or a rim and the span
+  comes down. The expedition has already rigged fixed ladders where the normal route crosses open crevasses.
+- **Avalanches** are events in the world rather than effects on one player: the slab cracks at a snowy crown
+  uphill, lets go after a warning, runs down the fall line as a wall of snow and stops on the runout. Everyone
+  in the path is caught, anyone beside it watches it pass. Flat ground no longer avalanches.
+- **Rockfall and icefall** break off a real cliff above you: dust and pebbles trickle from the lip first, then
+  the mountain's own blocks come away, fall, and bounce on down the slope. With no wall above, nothing falls.
+
+## What changed in 1.5.0
+
+- **Mountains**: massifs are no longer radial pinwheels. Ridges meander, open faces carry buttresses and
+  gullies, secondary crests have towers and notches, strata dip across the mountain, twin summits are broader,
+  and glaciers end in tongues that pinch out against the ridges. The normal route and its camps are unchanged.
+- **Climbing**: steered from the real movement keys (see the table above) with a swing-plant-pull rhythm,
+  a mantle at the top of a wall, and no more sticking to walls you only brush past. Hanging in place no longer
+  risks the server's flight check.
+- **Climbing visuals**: animated axes in first person, a third-person pose with alternating arms and the body
+  square to the wall, chips flying where the picks actually land.
+- **Localization**: every message, HUD line, tooltip, sign, command reply and advancement is translatable.
+  Shipped languages: English, Russian, Ukrainian, German, French, Spanish and Simplified Chinese.
+- **Models**: detailed block models for the piton, fixed rope, radio, stove and tent pack, 3D in-hand models
+  for the tools, richer armor and a properly waving summit flag.
+
+## License
+
+MIT

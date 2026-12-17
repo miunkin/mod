@@ -1,0 +1,159 @@
+package megamountain;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+public final class Net {
+   private Net() {
+   }
+
+   private static <T extends CustomPacketPayload> Type<T> key(String name) {
+      return new Type<>(ResourceLocation.fromNamespaceAndPath("megamountain", name));
+   }
+
+   public static void register(RegisterPayloadHandlersEvent event) {
+      PayloadRegistrar r = event.registrar("5");
+      r.playToClient(Net.MountainSync.TYPE, Net.MountainSync.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.Vitals.TYPE, Net.Vitals.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.Cue.TYPE, Net.Cue.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.GripSync.TYPE, Net.GripSync.CODEC, (payload, ctx) -> ClientState.apply(payload, ctx.player().getId()));
+      r.playToServer(Net.Grip.TYPE, Net.Grip.CODEC, (payload, ctx) -> MountainEvents.grip(ctx.player(), payload));
+      r.playToClient(Net.Belay.TYPE, Net.Belay.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.HoldBroke.TYPE, Net.HoldBroke.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToServer(Net.Catch.TYPE, Net.Catch.CODEC, (payload, ctx) -> megamountain.Belay.caught(ctx.player(), payload));
+   }
+
+   /** Client to server: what one arm now holds, or null for a hand taken off the wall. */
+   public static record Grip(int arm, Anchor anchor) implements CustomPacketPayload {
+      public static final Type<Net.Grip> TYPE = Net.key("grip");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Grip> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeByte(p.arm);
+         Anchor.write(buf, p.anchor);
+      }, buf -> new Net.Grip(buf.readByte() & 1, Anchor.read(buf)));
+
+      @Override
+      public Type<Net.Grip> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: the holds of a climber, for those watching and for the climber when the server lets go. */
+   public static record GripSync(int entity, Anchor left, Anchor right) implements CustomPacketPayload {
+      public static final Type<Net.GripSync> TYPE = Net.key("grip_sync");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.GripSync> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeVarInt(p.entity);
+         Anchor.write(buf, p.left);
+         Anchor.write(buf, p.right);
+      }, buf -> new Net.GripSync(buf.readVarInt(), Anchor.read(buf), Anchor.read(buf)));
+
+      @Override
+      public Type<Net.GripSync> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: the pieces a climber's rope runs through, the top one first; empty when off belay. */
+   public static record Belay(int entity, java.util.List<net.minecraft.core.BlockPos> chain) implements CustomPacketPayload {
+      public static final Type<Net.Belay> TYPE = Net.key("belay");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Belay> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeVarInt(p.entity);
+         buf.writeCollection(p.chain, (b, pos) -> b.writeBlockPos(pos));
+      }, buf -> new Net.Belay(buf.readVarInt(), buf.readList(b -> b.readBlockPos())));
+
+      @Override
+      public Type<Net.Belay> type() {
+         return TYPE;
+      }
+   }
+
+   /** Client to server: the rope came tight at this speed, or (speed 0) is still holding the climber. */
+   public static record Catch(float speed) implements CustomPacketPayload {
+      public static final Type<Net.Catch> TYPE = Net.key("catch");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Catch> CODEC = StreamCodec.of(
+         (buf, p) -> buf.writeFloat(p.speed), buf -> new Net.Catch(buf.readFloat())
+      );
+
+      @Override
+      public Type<Net.Catch> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: a hold broke off and is gone. */
+   public static record HoldBroke(Anchor anchor) implements CustomPacketPayload {
+      public static final Type<Net.HoldBroke> TYPE = Net.key("hold_broke");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.HoldBroke> CODEC = StreamCodec.of(
+         (buf, p) -> Anchor.write(buf, p.anchor), buf -> new Net.HoldBroke(Anchor.read(buf))
+      );
+
+      @Override
+      public Type<Net.HoldBroke> type() {
+         return TYPE;
+      }
+   }
+
+   public static record Cue(int kind, float dx, float dz) implements CustomPacketPayload {
+      public static final int AVALANCHE_WARNING = 0;
+      public static final int AVALANCHE = 1;
+      public static final int ROCKFALL = 2;
+      public static final int COLLAPSE = 3;
+      public static final Type<Net.Cue> TYPE = Net.key("cue");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Cue> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeByte(p.kind);
+         buf.writeFloat(p.dx);
+         buf.writeFloat(p.dz);
+      }, buf -> new Net.Cue(buf.readByte(), buf.readFloat(), buf.readFloat()));
+
+      @Override
+      public Type<Net.Cue> type() {
+         return TYPE;
+      }
+   }
+
+   public static record MountainSync(boolean on, int weather, float windAngle, int zone, int peakY, int risk, boolean sheltered, int accOk)
+      implements CustomPacketPayload {
+      public static final Type<Net.MountainSync> TYPE = Net.key("mountain_sync");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.MountainSync> CODEC = StreamCodec.of(
+         (buf, p) -> {
+            buf.writeBoolean(p.on);
+            buf.writeByte(p.weather);
+            buf.writeFloat(p.windAngle);
+            buf.writeByte(p.zone);
+            buf.writeVarInt(p.peakY);
+            buf.writeByte(p.risk);
+            buf.writeBoolean(p.sheltered);
+            buf.writeVarInt(p.accOk);
+         },
+         buf -> new Net.MountainSync(
+               buf.readBoolean(), buf.readByte(), buf.readFloat(), buf.readByte(), buf.readVarInt(), buf.readByte(), buf.readBoolean(), buf.readVarInt()
+            )
+      );
+      public static final Net.MountainSync OFF = new Net.MountainSync(false, 0, 0.0F, 0, 0, 0, false, 0);
+
+      @Override
+      public Type<Net.MountainSync> type() {
+         return TYPE;
+      }
+   }
+
+   public static record Vitals(float stamina, boolean exhausted, int resting, float cap, float water) implements CustomPacketPayload {
+      public static final Type<Net.Vitals> TYPE = Net.key("vitals");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Vitals> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeFloat(p.stamina);
+         buf.writeBoolean(p.exhausted);
+         buf.writeByte(p.resting);
+         buf.writeFloat(p.cap);
+         buf.writeFloat(p.water);
+      }, buf -> new Net.Vitals(buf.readFloat(), buf.readBoolean(), buf.readByte(), buf.readFloat(), buf.readFloat()));
+
+      @Override
+      public Type<Net.Vitals> type() {
+         return TYPE;
+      }
+   }
+}
