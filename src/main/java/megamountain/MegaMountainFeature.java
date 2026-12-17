@@ -261,7 +261,7 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
                      int r100 = (int)((h >>> 8) % 100L);
                      int snowline = snowline(m, x, z);
                      int vegline = vegline(m, x, z);
-                     int warp = (int)(Noise.perlin(m.seed + 16L, (double)x / 90.0, (double)z / 90.0) * 12.0);
+                     int warp = (int)(Noise.perlin(m.seed + 16L, (double)x / 90.0, (double)z / 90.0) * 12.0 + m.strataShift(x, z));
                      double fr = (double)(top - 48) / m.H;
                      BlockState exposed = rock(m, top + warp);
                      int iceD = 0;
@@ -720,7 +720,7 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
       }
    }
 
-   private static void textSign(WorldGenLevel level, ChunkPos cp, int x, int y, int z, String... lines) {
+   private static void textSign(WorldGenLevel level, ChunkPos cp, int x, int y, int z, Component... lines) {
       if (x >> 4 == cp.x && z >> 4 == cp.z && y < level.getMaxBuildHeight()) {
          BlockPos pos = new BlockPos(x, y, z);
          level.setBlock(pos, Blocks.SPRUCE_SIGN.defaultBlockState(), 2);
@@ -728,7 +728,7 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
             SignText text = new SignText();
 
             for (int i = 0; i < Math.min(4, lines.length); i++) {
-               text = text.setMessage(i, Component.literal(lines[i]));
+               text = text.setMessage(i, lines[i]);
             }
 
             RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
@@ -743,14 +743,18 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
    }
 
    private static void buildSectionSign(WorldGenLevel level, ChunkPos cp, Mountain.Section s) {
-      String[] hint = switch (s.type()) {
-         case 1 -> new String[]{"Seracs fall here", "Cross it fast"};
-         case 2 -> new String[]{"Ledges and walls", "Axe for the steps"};
-         case 3 -> new String[]{"Drops both sides", "Go slowly"};
-         case 4 -> new String[]{"Rockfall gully", "Do not linger"};
-         default -> new String[]{"Short wall pitch", "Axe needed"};
-      };
-      textSign(level, cp, s.x(), s.y() + 1, s.z(), s.name(), "Altitude " + s.y(), hint[0], hint[1]);
+      int h = s.type() >= 1 && s.type() <= 4 ? s.type() : 5;
+      textSign(
+         level,
+         cp,
+         s.x(),
+         s.y() + 1,
+         s.z(),
+         Names.section(s),
+         Component.translatable("sign.megamountain.altitude", s.y()),
+         Component.translatable("sign.megamountain.hint." + h + ".1"),
+         Component.translatable("sign.megamountain.hint." + h + ".2")
+      );
    }
 
    private static void buildCairn(WorldGenLevel level, ChunkPos cp, Mountain m, Mountain.Cairn k) {
@@ -797,11 +801,11 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
          }
 
          setIn(level, cp, x, y + 3, z - 2, LANTERN);
-         textSign(level, cp, x - 1, y + 1, z, k.name(), "Altitude " + y, "Supply cache", "Rest here");
-      } else if (k.name().endsWith("Top Out")) {
-         textSign(level, cp, x, y + 1, z, "The Direct", "Tops out here", "Altitude " + y, "Rejoins the ridge");
+         textSign(level, cp, x - 1, y + 1, z, Names.camp(k), Component.translatable("sign.megamountain.altitude", y), Component.translatable("sign.megamountain.cache.1"), Component.translatable("sign.megamountain.cache.2"));
+      } else if ("camp.megamountain.direct_top".equals(k.key())) {
+         textSign(level, cp, x, y + 1, z, Component.translatable("camp.megamountain.direct"), Component.translatable("sign.megamountain.top_out.1"), Component.translatable("sign.megamountain.altitude", y), Component.translatable("sign.megamountain.top_out.2"));
       } else {
-         textSign(level, cp, x, y + 1, z, "THE DIRECT", "Steep blue ice", "Needs TWO axes", "Bring pitons");
+         textSign(level, cp, x, y + 1, z, Component.translatable("sign.megamountain.direct.title"), Component.translatable("sign.megamountain.direct.1"), Component.translatable("sign.megamountain.direct.2"), Component.translatable("sign.megamountain.direct.3"));
       }
    }
 
@@ -926,10 +930,10 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
       BlockPos pos = at(level, cp, k, dx, 1, dz, Blocks.SPRUCE_SIGN.defaultBlockState());
       if (pos != null && level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
          SignText text = new SignText()
-            .setMessage(0, Component.literal(k.name()))
-            .setMessage(1, Component.literal("Altitude " + k.y()))
-            .setMessage(2, Component.literal(k.type() == 4 ? "You made it!" : "Summit " + m.peakY))
-            .setMessage(3, Component.literal(k.type() == 4 ? "Plant your flag" : "Rest to acclimatize"));
+            .setMessage(0, Names.camp(k))
+            .setMessage(1, Component.translatable("sign.megamountain.altitude", k.y()))
+            .setMessage(2, k.type() == 4 ? Component.translatable("sign.megamountain.summit.1") : Component.translatable("sign.megamountain.summit_height", m.peakY))
+            .setMessage(3, Component.translatable(k.type() == 4 ? "sign.megamountain.summit.2" : "sign.megamountain.camp.rest"));
          RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
          CompoundTag tag = new CompoundTag();
          SignText.DIRECT_CODEC.encodeStart(ops, text).result().ifPresent(t -> {

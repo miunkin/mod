@@ -11,6 +11,8 @@ public final class ClientState {
    public static volatile boolean sheltered;
    public static volatile boolean exhausted;
    public static volatile boolean jumpHeld;
+   /** Local player's {@link Climbing} mode this tick. */
+   public static volatile int climbMode;
    public static volatile float cap = 100.0F;
    public static volatile float water = 100.0F;
    public static float waterAlpha;
