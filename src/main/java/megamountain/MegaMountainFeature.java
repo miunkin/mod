@@ -54,6 +54,9 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
    private static final ResourceKey<LootTable> BASE_LOOT = ResourceKey.create(
       Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("megamountain", "chests/base_camp")
    );
+   private static final ResourceKey<LootTable> KIT_LOOT = ResourceKey.create(
+      Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("megamountain", "chests/kit")
+   );
    private static final ResourceKey<LootTable> SUMMIT_LOOT = ResourceKey.create(
       Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("megamountain", "chests/summit")
    );
@@ -1079,6 +1082,18 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
             tent(level, cp, k, -3, 5, -1, orange, null, BASE_LOOT, random);
             tent(level, cp, k, 3, 5, 1, yellow, Blocks.CRAFTING_TABLE.defaultBlockState(), null, random);
             tent(level, cp, k, -3, -5, -1, red, Blocks.FURNACE.defaultBlockState(), null, random);
+            // The kit tent: one full set, so an expedition can leave Base Camp equipped.
+            tent(level, cp, k, -6, 0, -1, Blocks.LIGHT_BLUE_WOOL.defaultBlockState(), null, KIT_LOOT, random);
+            textSign(
+               level,
+               cp,
+               k.x() - 5,
+               k.y() + 1,
+               k.z() + 2,
+               Component.translatable("sign.megamountain.kit.1"),
+               Component.translatable("sign.megamountain.kit.2"),
+               Component.translatable("sign.megamountain.kit.3")
+            );
             at(level, cp, k, 3, 1, -4, Blocks.CAMPFIRE.defaultBlockState());
             at(level, cp, k, 5, 1, -4, Blocks.SPRUCE_LOG.defaultBlockState());
             BlockState radio = modBlock("radio", Direction.EAST);

@@ -45,6 +45,14 @@ tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
 
+## What changed in 1.13.2
+
+- **Kit tent**: Base Camp has a fourth, light blue tent with a chest holding one full set of equipment, ready
+  to use: two Ice Axes, Down Jacket and Trousers, Crampon Boots, Climbing Helmet, Glacier Goggles, Oxygen Mask
+  with two canisters, Thermos, Climbing Rope, 16 Pitons, 4 Fixed Ropes, Altimeter, Tent, Stove, Snow Shovel,
+  two Crevasse Ladders, Hiking Backpack, Summit Flag, Expedition Log and food. It is one set per Base Camp, and
+  it appears only at Base Camps generated from this version on.
+
 ## What changed in 1.13.1
 
 - **Slips give warning**: nobody falls out of the blue any more. Where the footing is bad you are told so
