@@ -183,6 +183,7 @@ public final class ClientState {
    public static void reset() {
       on = false;
       fog = 0.0F;
+      Peril.clearWhiteout();
       wind = 0.15F;
       staminaShown = 100.0F;
       stamina = 100.0F;
@@ -231,6 +232,7 @@ public final class ClientState {
       float fogTarget = !on ? 0.0F : altitude * shelter * (w == Weather.BLIZZARD ? 1.0F : (w == Weather.SNOW ? 0.55F : 0.0F));
       float windTarget = !on ? 0.15F : 0.15F + altitude * (w == Weather.BLIZZARD ? 0.85F : (w == Weather.WIND ? 0.6F : (w == Weather.SNOW ? 0.25F : 0.05F)));
       fog = fog + (fogTarget - fog) * 0.02F;
+      Peril.easeWhiteout(on);
       wind = wind + (windTarget - wind) * 0.03F;
       float d = (float)Math.IEEEremainder((double)(windAngle - angle), Math.PI * 2);
       angle += d * 0.02F;

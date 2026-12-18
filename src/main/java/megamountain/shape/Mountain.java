@@ -30,12 +30,13 @@ public final class Mountain {
    public static final int A_VOLCANO = 6;
    public static final int A_MESA = 7;
    public static final int A_SPIRE = 8;
+   public static final int A_ICECAP = 9;
    public static final int P_GRANITE = 0;
    public static final int P_BASALT = 1;
    public static final int P_LIMESTONE = 2;
    public static final int P_BANDED = 3;
    public static final int P_SCORIA = 4;
-   private static final String[] ARCH_NAMES = new String[]{"archetype.megamountain.pyramid", "archetype.megamountain.tower", "archetype.megamountain.dome", "archetype.megamountain.ridge", "archetype.megamountain.wall", "archetype.megamountain.sawtooth", "archetype.megamountain.volcano", "archetype.megamountain.mesa", "archetype.megamountain.spire"};
+   private static final String[] ARCH_NAMES = new String[]{"archetype.megamountain.pyramid", "archetype.megamountain.tower", "archetype.megamountain.dome", "archetype.megamountain.ridge", "archetype.megamountain.wall", "archetype.megamountain.sawtooth", "archetype.megamountain.volcano", "archetype.megamountain.mesa", "archetype.megamountain.spire", "archetype.megamountain.icecap"};
    private static final String[] PAL_NAMES = new String[]{"palette.megamountain.granite", "palette.megamountain.basalt", "palette.megamountain.limestone", "palette.megamountain.sandstone", "palette.megamountain.scoria"};
    private static final double[] CD = new double[]{0.0, 6.0, 40.0, 44.0, 110.0, 120.0, 135.0, 300.0, 316.0, 500.0, 560.0, 640.0};
    private static final double[] CDROP = new double[]{0.0, 0.0, 20.0, 36.0, 76.0, 70.0, 80.0, 230.0, 230.0, 420.0, 424.0, 390.0};
@@ -54,7 +55,8 @@ public final class Mountain {
       {1.05, 2.0, 0.8, 1.1, 0.3, 0.8, 0.0, 1.5},
       {0.6, 1.2, 0.3, 0.8, 0.34, 0.0, 0.0, 0.5},
       {0.3, 1.6, 0.5, 0.9, 0.24, 0.0, 0.0, 2.9},
-      {0.8, 1.5, 2.0, 1.7, 0.12, 1.3, 1.0, 3.0}
+      {0.8, 1.5, 2.0, 1.7, 0.12, 1.3, 1.0, 3.0},
+      {0.4, 0.1, 0.7, 1.7, 0.15, 2.4, 1.0, 0.8}
    };
    private static final double[] GRADES = new double[]{3.6, 4.4, 5.1, 6.1};
    public final long seed;
@@ -124,6 +126,20 @@ public final class Mountain {
    private double rimDip;
    private double sumA;
    private double turn;
+   /** Spire: the rim of the cirque the tower stands in, and the run and drop of the icefall that leaves it. */
+   private double cirR;
+   private double cirL;
+   private double cirD;
+   private double bergAt;
+   /**
+    * Ice cap: height against distance from the centre where the ice runs out gently and where an outlet glacier
+    * breaks over the edge, the bearing and width of each outlet, and the rock that pokes through the ice.
+    */
+   private double[] capRamp;
+   private double[] capOut;
+   private double[] outA;
+   private double[] outW;
+   private double[][] nunatak;
    /** The floor of a volcano's crater. */
    public int craterY;
    /** Where the summit is: the middle of the massif, or the high point of the crater rim on a volcano. */
@@ -171,6 +187,8 @@ public final class Mountain {
       double rn = rnd(seed, 30);
       if (rn < 0.33) {
          return rn < 0.115 ? A_VOLCANO : (rn < 0.225 ? A_MESA : A_SPIRE);
+      } else if (rn < 0.42) {
+         return A_ICECAP;
       } else {
          double ra = rnd(seed, 0);
          return ra < 0.22 ? 0 : (ra < 0.4 ? 1 : (ra < 0.54 ? 2 : (ra < 0.68 ? 3 : (ra < 0.85 ? 4 : 5))));
@@ -202,10 +220,11 @@ public final class Mountain {
    private Mountain(long seed, int cellX, int cellZ, int peak) {
       this.seed = seed;
       int arch = kind(seed);
-      // A cone has to stay gentle enough to walk, so a volcano is broader for its height than a folded peak.
+      // A cone has to stay gentle enough to walk, so a volcano is broader for its height than a folded peak. An ice
+      // cap is a sheet, not a peak: far lower for its width than anything else.
       double height = (double)(peak - 48);
-      this.H = arch == A_VOLCANO && height > 1000.0 ? 1000.0 + 0.6 * (height - 1000.0) : height;
-      this.R = Math.min((arch == A_VOLCANO ? 1.7 : 1.25) * this.H, 2016.0);
+      this.H = arch == A_ICECAP ? 150.0 + 0.24 * height : (arch == A_VOLCANO && height > 1000.0 ? 1000.0 + 0.6 * (height - 1000.0) : height);
+      this.R = Math.min((arch == A_ICECAP ? 5.0 : (arch == A_VOLCANO ? 1.7 : 1.25)) * this.H, 2016.0);
       this.sc = this.H / 1300.0;
       double margin = this.R + 24.0;
       double span = 4096.0 - 2.0 * margin;
@@ -253,6 +272,16 @@ public final class Mountain {
          tr = 0.5;
          ge = 1.0;
          so = -30.0 + 40.0 * u1;
+         wa = 0.0;
+      } else if (arch == A_ICECAP) {
+         // Snow lies almost to the foot.
+         ridges = 1;
+         fp = 2.0;
+         rw = 1.0;
+         na = 0.3;
+         tr = 0.6;
+         ge = 1.0;
+         so = -175.0 + 30.0 * u1;
          wa = 0.0;
       } else if (arch == 4) {
          // Big walls: a bulky massif that falls away in tall cliffs between benches.
@@ -333,7 +362,7 @@ public final class Mountain {
       this.buildProfile(u2, u3, u4);
       // The spire stands in a ring of ice; a volcano and a table mountain carry none.
       this.gLo = arch == A_SPIRE ? 1.25 * this.footR / this.R : Math.min(0.48, Math.max(0.3, 0.4 - 0.1 * (ge - 1.0)));
-      this.gHi = arch == A_SPIRE ? 0.74 : Math.min(0.78, Math.max(0.6, 0.72 + 0.1 * (ge - 1.0)));
+      this.gHi = arch == A_SPIRE ? 0.74 : arch == A_ICECAP ? 0.92 : Math.min(0.78, Math.max(0.6, 0.72 + 0.1 * (ge - 1.0)));
       this.gK = arch == A_SPIRE ? 1.0 : (arch >= A_VOLCANO ? 0.0 : 0.05 * ge * (arch == 2 ? 1.5 : 1.0));
       this.sLo = this.gLo + 0.625 * (this.gHi - this.gLo);
       this.sHi = this.gLo + 0.875 * (this.gHi - this.gLo);
@@ -380,6 +409,10 @@ public final class Mountain {
       this.angV = (this.angA + ang1) / 2.0;
       this.vdx = Math.cos(this.angV);
       this.vdz = Math.sin(this.angV);
+      if (arch == A_ICECAP) {
+         this.buildIcecap();
+      }
+
       this.leeSign = (Noise.mix(seed + 40L) & 1L) == 0L ? 1.0 : -1.0;
       this.peril = this.buildPeril();
       if (arch >= A_VOLCANO) {
@@ -409,8 +442,9 @@ public final class Mountain {
    private Mountain.Peril buildPeril() {
       double[] b = NATURE[this.archetype];
       boolean hard = this.archetype == A_MESA || this.archetype == A_SPIRE;
-      boolean benign = !hard && this.rnd(40) < 0.15;
-      boolean rotten = !benign && this.archetype != A_SPIRE && this.rnd(41) < 0.18;
+      boolean icecap = this.archetype == A_ICECAP;
+      boolean benign = !hard && !icecap && this.rnd(40) < 0.15;
+      boolean rotten = !benign && !icecap && this.archetype != A_SPIRE && this.rnd(41) < 0.18;
       double ease = benign ? 0.5 : 1.0;
       double avalanche = b[0] * this.spread(42) * ease;
       double rockfall = b[1] * this.spread(43) * ease * (rotten ? 1.5 : 1.0);
@@ -420,7 +454,7 @@ public final class Mountain {
       double looseRock = Math.max(0.08, Math.min(0.3, b[4] * (0.65 + 0.8 * this.rnd(46)) + soft));
       looseRock = rotten ? 0.33 + 0.09 * this.rnd(47) : (benign ? Math.min(looseRock, 0.14) : looseRock);
       double looseIce = Math.max(0.08, Math.min(0.26, 0.14 * this.spread(48) * (b[2] > 1.3 ? 1.25 : 1.0)));
-      int chill = benign ? 0 : (int)b[6];
+      int chill = benign ? 0 : (int)b[6] + (icecap && this.rnd(38) < 0.35 ? 1 : 0);
       double crevasse = b[5] * this.spread(49);
       boolean volcano = this.archetype == A_VOLCANO;
       double bombs = volcano ? this.spread(39) : 0.0;
@@ -433,6 +467,8 @@ public final class Mountain {
          + 0.4 * (double)chill
          + 0.25 * crevasse
          + (volcano ? 1.3 + 0.6 * bombs : 0.0)
+         // Nothing to steer by on a sheet of ice once the cloud is down.
+         + (icecap ? 1.3 : 0.0)
          + 0.4 * clamp01((this.H - 750.0) / 650.0);
       int grade = 1;
 
@@ -440,7 +476,7 @@ public final class Mountain {
          grade += score >= g ? 1 : 0;
       }
 
-      String[] names = new String[]{"avalanche", "rockfall", "icefall", "storm", "rotten", "cold", "crevasse", "gas", "bombs", "walls"};
+      String[] names = new String[]{"avalanche", "rockfall", "icefall", "storm", "rotten", "cold", "crevasse", "gas", "bombs", "walls", "whiteout"};
       double[] weight = new double[]{
          avalanche / 1.3,
          rockfall / 1.5,
@@ -451,7 +487,8 @@ public final class Mountain {
          crevasse / 1.5,
          volcano ? 1.6 : 0.0,
          bombs / 0.9,
-         hard ? 1.7 : b[7] / 1.6
+         hard ? 1.7 : b[7] / 1.6,
+         icecap ? 1.8 : 0.0
       };
       ArrayList<String> dangers = new ArrayList<>();
 
@@ -572,6 +609,7 @@ public final class Mountain {
       c.wz = rz;
       c.rough = 1.0;
       c.q = real;
+      c.icy = false;
       if (c.u >= 1.0) {
          c.smooth = 48.0;
       } else if (this.archetype >= A_VOLCANO) {
@@ -749,6 +787,164 @@ public final class Mountain {
       if (this.archetype != A_VOLCANO) {
          this.footR = r;
       }
+
+      if (this.archetype == A_SPIRE) {
+         this.cirR = this.footR + 60.0 + 0.11 * this.R;
+         this.cirD = Math.max(70.0, Math.min(130.0, 0.2 * this.footH));
+         this.cirL = this.cirD / 0.6;
+         // The bergschrund gapes under the wall: under the snow cone too, where that is steep enough to be part of it.
+         int last = this.segW.length - 1;
+         this.bergAt = this.segD[last] / this.segW[last] >= 1.6 ? this.segW[last] + 3.0 : 4.5;
+      } else if (this.archetype == A_ICECAP) {
+         this.lobeAmp = 0.1;
+         this.footR = 0.0;
+      }
+   }
+
+   /** Height as a share of the whole, from the slope at a few distances from the centre and the height left at the edge. */
+   private static double[] outline(double[] at, double[] slope, double left) {
+      double[] out = new double[513];
+      double sum = 0.0;
+
+      for (int i = 1; i < out.length; i++) {
+         sum += piecewise(at, slope, ((double)i - 0.5) / 512.0);
+         out[i] = sum;
+      }
+
+      for (int i = 0; i < out.length; i++) {
+         out[i] = 1.0 - (1.0 - left) * out[i] / sum;
+      }
+
+      return out;
+   }
+
+   private static double along(double[] line, double s) {
+      double t = clamp01(s) * (double)(line.length - 1);
+      int i = Math.min(line.length - 2, (int)t);
+      return line[i] + (line[i + 1] - line[i]) * (t - (double)i);
+   }
+
+   /**
+    * An ice cap is a dome of ice: all but level on top, steepening to the edge. Most of the way round the ice runs
+    * out in a ramp; in a few places an outlet glacier holds its height and then breaks over the edge in an icefall.
+    */
+   private void buildIcecap() {
+      this.capRamp = outline(new double[]{0.0, 0.15, 0.4, 0.86, 0.92, 0.96, 1.0}, new double[]{0.0, 0.5, 1.0, 1.25, 1.5, 0.5, 0.4}, 0.1);
+      this.capOut = outline(
+         new double[]{0.0, 0.15, 0.4, 0.7, 0.8, 0.85, 0.9, 0.95, 1.0}, new double[]{0.0, 0.5, 0.9, 0.8, 0.9, 3.4, 3.2, 0.4, 0.3}, 0.08
+      );
+      // The outlets and the nunataks keep clear of the side the route comes up.
+      int outlets = 4 + (int)(this.rnd(31) * 3.0);
+      this.outA = new double[outlets];
+      this.outW = new double[outlets];
+
+      for (int i = 0; i < outlets; i++) {
+         this.outA[i] = this.angV + 0.75 + (Math.PI * 2.0 - 1.5) * ((double)i + 0.15 + 0.7 * this.rnd(300 + i)) / (double)outlets;
+         this.outW[i] = 0.2 + 0.16 * this.rnd(310 + i);
+      }
+
+      this.nunatak = new double[3 + (int)(this.rnd(32) * 4.0)][];
+
+      for (int i = 0; i < this.nunatak.length; i++) {
+         double a = this.angV + 0.5 + (Math.PI * 2.0 - 1.0) * ((double)i + this.rnd(320 + i)) / (double)this.nunatak.length;
+         double d = (0.4 + 0.4 * this.rnd(330 + i)) * this.R;
+         this.nunatak[i] = new double[]{
+            (double)this.cx + Math.cos(a) * d, (double)this.cz + Math.sin(a) * d, 45.0 + 70.0 * this.rnd(340 + i), (0.06 + 0.1 * this.rnd(350 + i)) * this.H
+         };
+      }
+   }
+
+   private double icecap(double x, double z, double rx, double rz, double q, double ux, double uz, Mountain.Col c) {
+      double s = q / this.R;
+      double ang = Math.atan2(rz, rx);
+      double out = 0.0;
+
+      for (int i = 0; i < this.outA.length; i++) {
+         double off = Math.abs(Math.IEEEremainder(ang - this.outA[i], Math.PI * 2.0));
+         out = Math.max(out, 1.0 - sstep((off - 0.4 * this.outW[i]) / (0.6 * this.outW[i])));
+      }
+
+      out *= sstep((s - 0.4) / 0.2);
+      double ramp = along(this.capRamp, s);
+      double h = this.H * (ramp + (along(this.capOut, s) - ramp) * out);
+      // Swells on the plateau come within a block or two of the top, so the summit is hard to pick out.
+      h += (5.0 * Noise.perlin(this.seed + 58L, x / 180.0, z / 180.0) + 2.5 * Noise.perlin(this.seed + 59L, x / 70.0, z / 70.0))
+         * clamp01((this.H - h) / 10.0);
+      // The ice ends in bays and lobes, but always short of Base Camp.
+      double off = Math.abs(Math.IEEEremainder(ang - this.angV, Math.PI * 2.0));
+      double edge = Math.min(
+         0.895 + 0.04 * Noise.perlin(this.seed + 56L, ux * 3.0, uz * 3.0) + 0.012 * Noise.perlin(this.seed + 52L, ux * 9.0, uz * 9.0), 0.925 + 0.3 * off
+      );
+      c.icy = s < edge + 0.035 * out;
+      c.m = out * clamp01(1.6 - Math.abs(s - 0.86) / 0.045) + 0.3 * Noise.perlin(this.seed + 53L, x / 50.0, z / 50.0) > 0.55 ? 1.0 : 0.0;
+      if (out < 1.0 && s > edge - 0.01) {
+         // Between the outlets the ice ends here and there in a cliff.
+         double cliff = (6.0 + 10.0 * clamp01(0.5 + Noise.perlin(this.seed + 57L, ux * 9.0, uz * 9.0)))
+            * sstep((Noise.perlin(this.seed + 55L, ux * 4.0, uz * 4.0) + 0.1) / 0.2)
+            * sstep((off - 0.1) / 0.1)
+            * (1.0 - out);
+         h -= cliff * sstep((s - edge) * this.R / 3.0 + 0.5) * (1.0 - sstep((s - edge) / (1.0 - edge)));
+      }
+
+      for (double[] n : this.nunatak) {
+         double d = Math.hypot(x - n[0], z - n[1]);
+         if (d < n[2]) {
+            double up = n[3] * Math.pow(1.0 - d / n[2], 1.4) * (0.75 + 0.5 * Noise.perlin(this.seed + 60L, x / 24.0, z / 24.0));
+            up = Math.min(up, Math.max(0.0, this.H - 18.0 - h));
+            h += up;
+            c.icy &= up < 3.0;
+         }
+      }
+
+      return h;
+   }
+
+   /**
+    * The ground round a spire outside its foot: a shelf of ice behind a rock rim, breached on the side of the route,
+    * where the glacier goes over in an icefall and runs on as a tongue between moraines. Leaves the height in
+    * {@code c.smooth} and gives how far down the apron the spot lies.
+    */
+   private double cirque(double q, double off, double ux, double uz, double h, Mountain.Col c) {
+      double gate = sstep((off - 0.2) / 0.22);
+      double side = this.vdx * uz - this.vdz * ux > 0.0 ? 2.5 : 7.5;
+      double end = this.cirR + this.cirL;
+      double shelf = h - 0.05 * (this.cirR - c.foot);
+      double low = shelf - this.cirD;
+      double v = clamp01((q - end) / (this.R - end));
+      // The tongue narrows as it runs down, and ends in a rounded snout short of Base Camp.
+      double half = (0.27 * (1.0 - 0.45 * v) + 0.035 * Noise.perlin(this.seed + 53L, q / 90.0, side)) * Math.sqrt(clamp01((0.73 * this.R - q) / (0.1 * this.R)));
+      boolean fall = gate + 0.2 * Noise.perlin(this.seed + 52L, ux * q / 45.0, uz * q / 45.0) < 0.5;
+      c.icy = q < this.cirR - 10.0 * gate || fall && q < end || off < half - 0.015;
+      c.m = fall && q > this.cirR - 12.0 && q < end + 12.0 ? 1.0 : 0.0;
+      c.rough = c.icy ? 1.0 : 0.25 + 0.75 * Math.max(sstep(v / 0.06), gate * sstep((q - this.cirR + 20.0) / 12.0));
+      if (q < this.cirR) {
+         h -= 0.05 * (q - c.foot);
+      } else {
+         double cliff = 35.0 + 40.0 * clamp01(0.5 + Noise.perlin(this.seed + 51L, ux * 3.0, uz * 3.0));
+         double t = clamp01((q - this.cirR) / (this.cirL + (cliff - this.cirL) * gate));
+         // The icefall comes down in steps: an ice wall, then a ramp to the foot of the next.
+         double steps = Math.max(3.0, Math.rint(this.cirD / 22.0));
+         double f = t * steps - Math.floor(t * steps);
+         double stair = t >= 1.0 ? 1.0 : (Math.floor(t * steps) + (f < 0.1 ? 5.0 * f : 0.5 + 0.5 * (f - 0.1) / 0.9)) / steps;
+         h = (shelf - this.cirD * (stair + (t - stair) * gate)) * Math.pow(1.0 - v, 1.3);
+      }
+
+      if (gate > 0.0) {
+         double crest = this.cirR + 8.0;
+         double rim = (30.0 + 45.0 * clamp01(0.5 + Noise.perlin(this.seed + 56L, ux * 4.0, uz * 4.0))) * gate;
+         h += rim * (q < crest ? sstep((q - this.cirR + 16.0) / 24.0) : 1.0 - sstep((q - crest) / 30.0));
+      }
+
+      if (v > 0.0) {
+         // Rock ribs down the apron, and a moraine along each side of the tongue and round its snout.
+         double rib = ridged(Noise.perlin(this.seed + 54L, ux * 6.0 + 0.8 * v, uz * 6.0 - 0.8 * v));
+         h += this.H * 0.03 * (rib - 0.35) * sstep(v / 0.1) * (1.0 - v) * sstep((off - half) / 0.08);
+         double bank = (off - half) * q / 9.0;
+         h += 6.0 * sstep(v / 0.03) * Math.exp(-bank * bank) * (1.0 - sstep((q - 0.73 * this.R) / 12.0));
+      }
+
+      c.smooth = h;
+      return v;
    }
 
    /**
@@ -769,6 +965,7 @@ public final class Mountain {
 
          if (q < r + w) {
             c.foot = -1.0;
+            c.cone = i == this.segW.length - 1 ? q - r : -1.0;
             return h - this.segD[i] * (q - r) / w;
          }
 
@@ -777,12 +974,13 @@ public final class Mountain {
       }
 
       c.foot = r;
+      c.cone = q - r + this.segW[this.segW.length - 1];
       return h;
    }
 
    /**
-    * The volcano, the table mountain and the spire have no ridges and faces: each is one outline swept round the
-    * centre, pushed in and out by the direction so that it is not a turned shape.
+    * The volcano, the table mountain, the spire and the ice cap have no ridges and faces: each is one outline swept
+    * round the centre, pushed in and out by the direction so that it is not a turned shape.
     */
    private void macroKind(double x, double z, double rx, double rz, double real, Mountain.Col c) {
       double inv = real < 1.0 ? 0.0 : 1.0 / real;
@@ -795,7 +993,9 @@ public final class Mountain {
       double q = real / lobe;
       double v = 0.0;
       double h;
-      if (this.archetype == A_VOLCANO) {
+      if (this.archetype == A_ICECAP) {
+         h = this.icecap(x, z, rx, rz, q, ux, uz, c);
+      } else if (this.archetype == A_VOLCANO) {
          double side = 0.5 - 0.5 * Math.cos(Math.atan2(rz, rx) - this.sumA);
          // The rim is highest at the summit and sags towards a breach on the far side.
          double rim = this.H * (1.0 - side * (this.rimDip + 0.012 * (1.0 + Noise.perlin(this.seed + 53L, ux * 5.0, uz * 5.0))));
@@ -830,6 +1030,11 @@ public final class Mountain {
             h = this.tiers(q, ux, uz, sstep((off - 0.12) / 0.3), c);
             if (c.foot < 0.0) {
                c.rough = q < this.capR + 2.0 ? 0.0 : 0.25;
+               // The cone of snow under a spire's wall is the top of the glacier.
+               c.icy = this.archetype == A_SPIRE && c.cone >= 1.0;
+            } else if (this.archetype == A_SPIRE) {
+               v = this.cirque(q, off, ux, uz, h, c);
+               h = c.smooth;
             } else {
                v = clamp01((q - c.foot) / (this.R - c.foot));
                h *= Math.pow(1.0 - v, this.archetype == A_MESA ? 1.5 : 1.6);
@@ -957,10 +1162,12 @@ public final class Mountain {
    /**
     * The way up a volcano, a table mountain or a spire. A volcano is walked: the path slants round the cone to the
     * high point of the rim. The other two have no walk-up: the path ends under the wall and the line goes straight
-    * up it, with the high camps on the ledges between the pitches.
+    * up it, with the high camps on the ledges between the pitches. An ice cap is walked straight in from the edge,
+    * camp to camp across the ice.
     */
    private void buildKindRoute() {
       boolean volcano = this.archetype == A_VOLCANO;
+      boolean icecap = this.archetype == A_ICECAP;
       double a0 = volcano ? this.sumA + this.turn : this.angV;
       double dStart = this.baseDistance(Math.cos(a0), Math.sin(a0));
       double dEnd = volcano ? this.rimR : 0.0;
@@ -972,7 +1179,9 @@ public final class Mountain {
          boolean last = d <= dEnd;
          double dd = last ? dEnd : d;
          double a = volcano ? this.sumA + this.turn * (dd - dEnd) / (dStart - dEnd) : a0;
-         double off = volcano ? 0.0 : 8.0 * this.sc * Math.sin((dStart - dd) / 60.0) * clamp01((dd - this.footR - 50.0) / 60.0);
+         double off = volcano
+            ? 0.0
+            : (icecap ? 30.0 * Math.sin((dStart - dd) / 190.0) : 8.0 * this.sc * Math.sin((dStart - dd) / 60.0)) * clamp01((dd - this.footR - 50.0) / 60.0);
          double x = (double)this.cx + Math.cos(a) * dd - Math.sin(a) * off;
          double z = (double)this.cz + Math.sin(a) * dd + Math.cos(a) * off;
          if (count == 0 || last || Math.hypot(x - xs[count - 1], z - zs[count - 1]) >= 1.0) {
@@ -1004,9 +1213,13 @@ public final class Mountain {
       boolean[] wall = new boolean[this.n];
       ArrayList<int[]> ledges = new ArrayList<>();
       int foot = -1;
-      if (!volcano) {
+      if (!volcano && !icecap) {
+         // The ice walls of a spire's icefall are steps on the way, not the wall the camps are hung on.
+         double reach = this.archetype == A_SPIRE ? this.cirR - 30.0 : this.R;
+
          for (int i = 0; i < this.n; i++) {
-            wall[i] = Math.abs(g[Math.min(this.n - 1, i + 2)] - g[Math.max(0, i - 2)]) >= 8;
+            wall[i] = Math.abs(g[Math.min(this.n - 1, i + 2)] - g[Math.max(0, i - 2)]) >= 8
+               && Math.hypot(this.px[i] - (double)this.cx, this.pz[i] - (double)this.cz) < reach;
          }
 
          for (int i = 0; i < this.n; i++) {
@@ -1038,7 +1251,8 @@ public final class Mountain {
       if (foot > 60 && !ledges.isEmpty()) {
          // Two camps on the approach, the second under the wall, and the rest on whatever ledges the wall offers.
          cIdx[1] = 6 + (foot - 6) / 2;
-         cIdx[2] = foot - 13;
+         // On a spire the second camp stands out on the ice of the cirque, clear of the bergschrund.
+         cIdx[2] = foot - (this.archetype == A_SPIRE ? Math.max(45, (int)this.segW[this.segW.length - 1] + 26) : 13);
          int[] top = ledges.remove(ledges.size() - 1);
          int slots = this.archetype == A_MESA ? 2 : 3;
 
@@ -1051,6 +1265,15 @@ public final class Mountain {
 
          if (this.archetype == A_MESA) {
             cIdx[5] = Math.min(top[0] + 9, this.n - 20);
+         }
+      }
+
+      if (icecap) {
+         // No height to gain worth the name: the camps are a day's walk apart across the ice.
+         double[] share = new double[]{0.14, 0.34, 0.54, 0.72, 0.9};
+
+         for (int k = 1; k < 6; k++) {
+            cIdx[k] = (int)(share[k - 1] * (double)this.n);
          }
       }
 
@@ -1122,7 +1345,8 @@ public final class Mountain {
             }
          }
 
-         return h;
+         // Nothing on an ice cap stands above its summit.
+         return this.archetype == A_ICECAP ? h * clamp01((this.H + 46.0 - c.smooth) / 6.0) : h;
       } else {
          double alt = c.smooth - 48.0;
          double s = clamp01(Noise.perlin(this.seed + 5L, (double)x / 140.0, (double)z / 140.0) * 1.3 + 0.4) * clamp01(d / (120.0 * this.sc));
@@ -1308,6 +1532,12 @@ public final class Mountain {
             && c.u > this.gLo + 0.04 * gn + 0.05 * edge
             && c.u < this.gHi + 0.03 * gn - 0.15 * edge;
          c.serac = c.glacier && c.m > 0.25 && c.u > this.sLo && c.u < this.sHi;
+         if (this.archetype == A_SPIRE || this.archetype == A_ICECAP) {
+            // These two say for themselves where their ice lies and where it breaks up.
+            c.glacier = c.icy;
+            c.serac = c.icy && c.m > 0.25;
+         }
+
          if (fz) {
             c.glacier = false;
             c.serac = false;
@@ -1349,13 +1579,38 @@ public final class Mountain {
             top = this.kindColumn(x, z, c, top);
          }
 
-         if (c.glacier && campBlend >= 1.0) {
-            double q = c.u * this.R + 26.0 * Noise.perlin(this.seed + 9L, (double)x / 55.0, (double)z / 55.0);
-            double spacing = (c.serac ? 13.0 : 34.0) / Math.sqrt(Math.max(0.6, Math.min(2.0, this.peril.crevasse())));
+         if (this.archetype == A_SPIRE && c.glacier && campBlend >= 1.0) {
+            // The bergschrund: the ice has pulled away from the rock all round the foot of the tower.
+            double b = c.cone - this.bergAt;
+            if (b >= 0.0 && b < 4.0 + 1.5 * Noise.perlin(this.seed + 63L, (double)x / 14.0, (double)z / 14.0)) {
+               long hh = Noise.hash(this.seed + 64L, Math.floorDiv(x, 9), Math.floorDiv(z, 9));
+               c.crev = 16 + (int)((hh >>> 8) % 9L);
+               c.lid = !c.trail && (hh & 255L) < 64L;
+               c.lidY = top;
+               top -= c.crev;
+            }
+         }
+
+         if (c.glacier && c.crev == 0 && campBlend >= 1.0) {
+            // On an ice cap they lie in arcs round the dome, so the way up meets them square on.
+            double q = c.u * this.R + (this.archetype == A_ICECAP ? 10.0 : 26.0) * Noise.perlin(this.seed + 9L, (double)x / 55.0, (double)z / 55.0);
+            double field = 0.0;
+            if (this.archetype == A_ICECAP && !c.serac) {
+               // Crevasse fields: all round the shoulder of the dome, where the ice stretches, and in patches anywhere.
+               field = Math.max(
+                  sstep((Noise.perlin(this.seed + 62L, (double)x / 240.0, (double)z / 240.0) - 0.1) / 0.22), clamp01(1.5 - Math.abs(c.u - 0.74) / 0.06)
+               );
+            }
+
+            double spacing = (c.serac ? 13.0 : (this.archetype == A_ICECAP ? 48.0 - 28.0 * field : 34.0)) / Math.sqrt(Math.max(0.6, Math.min(2.0, this.peril.crevasse())));
             double stripe = Math.floor(q / spacing);
-            if (q - stripe * spacing < 2.3 && Noise.perlin(this.seed + 10L, (double)x / 80.0, (double)z / 80.0) > -0.2) {
+            // In a field they gape: some too wide to step or jump across.
+            double wide = field > 0.0 ? 2.3 + 2.0 * field * Noise.unit(Noise.hash(this.seed + 13L, (int)stripe, 7)) : 2.3;
+            if (q - stripe * spacing < wide
+               && (this.archetype != A_ICECAP || c.u > 0.03)
+               && (field > 0.6 || Noise.perlin(this.seed + 10L, (double)x / 80.0, (double)z / 80.0) > -0.2)) {
                long hh = Noise.hash(this.seed + 12L, (int)stripe, Math.floorDiv(x, 12) * 31 + Math.floorDiv(z, 12));
-               c.crev = 8 + (int)((hh >>> 8) % 13L);
+               c.crev = 8 + (int)((hh >>> 8) % 13L) + (int)(10.0 * field);
                c.lid = !c.trail && !c.serac && (double)(hh & 255L) / 256.0 < Math.min(0.85, 0.5 * this.peril.crevasse());
                c.lidY = top;
                top -= c.crev;
@@ -1578,6 +1833,11 @@ public final class Mountain {
    }
 
    private double baseDistance(double dirX, double dirZ) {
+      if (this.archetype == A_ICECAP) {
+         // Base Camp stands on the moraine just off the ice.
+         return 0.945 * this.R;
+      }
+
       Mountain.Col c = new Mountain.Col();
       double want = 0.07 * this.H;
       double lo = Math.max(0.62 * this.R, (this.gHi + 0.03) * this.R);
@@ -2143,8 +2403,9 @@ public final class Mountain {
 
       for (int i = this.camps.get(0).idx() + 12; i < this.n - 25; i++) {
          walked += Math.hypot(this.px[i] - this.px[i - 1], this.pz[i] - this.pz[i - 1]);
-         if (!(walked < 55.0)) {
-            boolean ok = this.secAt[i] != 3 && Math.abs(this.ty[i + 5] - this.ty[i - 5]) <= 3;
+         // On an ice cap a wand stands only every so often: out of sight of the last one in anything but clear weather.
+         if (!(walked < (this.archetype == A_ICECAP ? 150.0 : 55.0))) {
+            boolean ok = this.secAt[i] != 3 && Math.abs(this.ty[i + 5] - this.ty[i - 5]) <= (this.archetype == A_ICECAP ? 7 : 3);
 
             for (Mountain.Camp k : this.camps) {
                ok &= Math.hypot(this.px[i] - (double)k.x(), this.pz[i] - (double)k.z()) > (double)(k.radius() + 16);
@@ -2179,6 +2440,9 @@ public final class Mountain {
    public synchronized List<Mountain.Cave> caves() {
       if (this.caves != null) {
          return this.caves;
+      } else if (this.archetype == A_ICECAP) {
+         // There is no rock to shelter under on a sheet of ice.
+         return this.caves = List.of();
       } else {
          ArrayList<Mountain.Cave> out = new ArrayList<>();
          Mountain.Col c = new Mountain.Col();
@@ -2345,6 +2609,9 @@ public final class Mountain {
       public boolean vent;
       public boolean hot;
       double rough;
+      boolean icy;
+      /** Spire: how far out from the foot of the wall, or less than nothing on the tower itself. */
+      double cone;
       double q;
       double foot;
       int fi;

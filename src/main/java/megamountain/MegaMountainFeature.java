@@ -493,7 +493,8 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
                      if (c.crev > 0) {
                         if (c.lid) {
                            put(chunk, sections, null, lx, c.lidY, lz, POWDER, maxBuild);
-                        } else if (c.trail && c.td <= 0.9 && c.ti >= 0) {
+                        } else if (c.trail && c.td <= 0.9 && c.ti >= 0 && (m.archetype != Mountain.A_ICECAP || c.ti < m.camps.get(1).idx())) {
+                           // On an ice cap nobody has rigged the crevasses above Camp I: a party carries its own ladders.
                            int a = Math.max(0, c.ti - 2);
                            int b = Math.min(m.n - 1, c.ti + 2);
                            boolean alongX = Math.abs(m.px[b] - m.px[a]) > Math.abs(m.pz[b] - m.pz[a]);
@@ -742,7 +743,8 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
                   int oz = gzxxx * cell + (int)((h >>> 16) % (long)cell);
                   if (ox >= p.x0 - 8 && ox <= p.x0 + 23 && oz >= p.z0 - 8 && oz <= p.z0 + 23) {
                      m.column(ox, oz, c);
-                     if ((pass == 0 ? c.serac : c.glacier && !c.serac) && ice(m, c, ox, oz, pass == 0 ? 6.0 : 5.0)) {
+                     // An ice cap is bare of landmarks: its towers stand only in the icefalls of the outlets.
+                     if ((pass == 0 ? c.serac : c.glacier && !c.serac && m.archetype != Mountain.A_ICECAP) && ice(m, c, ox, oz, pass == 0 ? 6.0 : 5.0)) {
                         double rb = pass == 0 ? 2.2 + (double)((h >>> 24) % 25L) / 10.0 : 1.0 + (double)((h >>> 24) % 9L) / 10.0;
                         int hs = pass == 0 ? 6 + (int)((h >>> 32) % 17L) : 4 + (int)((h >>> 32) % 7L);
                         iceTower(p, ox, oz, c.top, rb, hs, h, pass == 0 && rb >= 3.6 && (h >>> 40) % 3L == 0L);
@@ -823,6 +825,15 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
    private static void buildCairn(WorldGenLevel level, ChunkPos cp, Mountain m, Mountain.Cairn k) {
       Mountain.Col c = new Mountain.Col();
       int top = k.y() + 4;
+      if (m.archetype == Mountain.A_ICECAP) {
+         // No stones to pile on the ice: a single wand with a rag on it.
+         for (int y = k.y() + 1; y < top; y++) {
+            setIn(level, cp, k.x(), y, k.z(), FENCE);
+         }
+
+         setIn(level, cp, k.x(), top, k.z(), PRAYER_FLAGS[2]);
+         return;
+      }
 
       for (int s = -3; s <= 3; s += 6) {
          int x = k.x() + k.ax() * s;

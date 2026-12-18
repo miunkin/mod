@@ -98,7 +98,8 @@ public final class ClimbView {
          this.aim = Anchor.aimed(level, p.getEyePosition(), p.getLookAngle(), Climbing.AIM);
          // Empty hands away from the mountains are mostly not climbing: show only what is at arm's length there.
          boolean keen = ClientState.grip[0] != null || ClientState.grip[1] != null || MountainEvents.holdsAxe(p);
-         double shown = keen || ClientState.on ? SHOWN : 3.0;
+         // In a whiteout a hold shows only when it is all but in the hand.
+         double shown = (keen || ClientState.on ? SHOWN : 3.0) - Math.floor(4.0 * megamountain.Peril.whiteout());
          if (p.tickCount % (keen ? 4 : 8) == 0 || shown != this.range) {
             this.range = shown;
             this.near.clear();

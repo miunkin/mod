@@ -303,11 +303,14 @@ public class ClientEvents {
    @SubscribeEvent
    public void onFog(RenderFog event) {
       float f = ClientState.fog;
-      if (!(f < 0.01F) && event.getType() == FogType.NONE) {
+      float white = megamountain.Peril.whiteout();
+      if (!(f < 0.01F && white < 0.01F) && event.getType() == FogType.NONE) {
          float limit = ClientState.weather() == Weather.BLIZZARD ? 22.0F : 70.0F;
          float far = Mth.lerp(f, event.getFarPlaneDistance(), Math.min(event.getFarPlaneDistance(), limit));
+         // A whiteout on an ice cap closes in to a few blocks, and the murk starts at arm's length.
+         far = Math.min(far, (float)(Math.pow(5.0, white) * Math.pow(Math.max(5.0F, event.getFarPlaneDistance()), 1.0F - white)));
          event.setFarPlaneDistance(far);
-         event.setNearPlaneDistance(Mth.lerp(f, event.getNearPlaneDistance(), far * 0.08F));
+         event.setNearPlaneDistance(Mth.lerp(Math.max(f, white), event.getNearPlaneDistance(), far * 0.08F * (1.0F - white)));
          event.setCanceled(true);
       }
    }
@@ -315,12 +318,13 @@ public class ClientEvents {
    @SubscribeEvent
    public void onFogColor(ComputeFogColor event) {
       float f = ClientState.fog;
+      float white = megamountain.Peril.whiteout();
       ClientLevel level = Minecraft.getInstance().level;
-      if (!(f < 0.01F) && level != null) {
+      if (!(f < 0.01F && white < 0.01F) && level != null) {
          float day = level.getSkyDarken((float)event.getPartialTick());
-         event.setRed(Mth.lerp(f, event.getRed(), 0.8F * day));
-         event.setGreen(Mth.lerp(f, event.getGreen(), 0.84F * day));
-         event.setBlue(Mth.lerp(f, event.getBlue(), 0.9F * day));
+         event.setRed(Mth.lerp(white, Mth.lerp(f, event.getRed(), 0.8F * day), 0.93F * day));
+         event.setGreen(Mth.lerp(white, Mth.lerp(f, event.getGreen(), 0.84F * day), 0.95F * day));
+         event.setBlue(Mth.lerp(white, Mth.lerp(f, event.getBlue(), 0.9F * day), 0.97F * day));
       }
    }
 
@@ -418,6 +422,10 @@ public class ClientEvents {
 
          if (ClientState.fog > 0.5F && ClientState.exposed) {
             tint(g, 0.9F, 0.93F, 0.97F, (ClientState.fog - 0.5F) * 0.7F);
+         }
+
+         if (megamountain.Peril.whiteout() > 0.4F) {
+            tint(g, 0.95F, 0.96F, 0.98F, (megamountain.Peril.whiteout() - 0.4F) * 0.5F);
          }
       }
    }

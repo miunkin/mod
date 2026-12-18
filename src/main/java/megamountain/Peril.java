@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.WeakHashMap;
 import megamountain.shape.Mountain;
 import megamountain.shape.Mountains;
+import megamountain.shape.Noise;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -36,7 +37,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  */
 public final class Peril {
    /** The kinds of mountain by the name /megamountain locate takes, in the order of {@code Mountain.A_*}. */
-   private static final String[] KINDS = new String[]{"pyramid", "tower", "dome", "ridge", "wall", "sawtooth", "volcano", "table", "spire"};
+   private static final String[] KINDS = new String[]{"pyramid", "tower", "dome", "ridge", "wall", "sawtooth", "volcano", "table", "spire", "icecap"};
    private static final ChatFormatting[] GRADE = new ChatFormatting[]{
       ChatFormatting.GREEN, ChatFormatting.YELLOW, ChatFormatting.GOLD, ChatFormatting.RED, ChatFormatting.DARK_RED
    };
@@ -46,6 +47,9 @@ public final class Peril {
    /** Client: the shares of loose holds on the mountain the local player is on. */
    private static volatile float rockHere = (float)ROCK;
    private static volatile float iceHere = (float)ICE;
+   /** Client: how blind the whiteout makes the local player, 0 to 1, where it is heading and where it has got to. */
+   private static volatile float whiteGoal;
+   private static float white;
 
    private Peril() {
    }
@@ -54,7 +58,7 @@ public final class Peril {
       event.registrar("1").playToClient(Peril.Sync.TYPE, Peril.Sync.CODEC, (payload, ctx) -> {
          rockHere = payload.rock();
          iceHere = payload.ice();
-      });
+      }).playToClient(Peril.Whiteout.TYPE, Peril.Whiteout.CODEC, (payload, ctx) -> whiteGoal = payload.level());
    }
 
    private static boolean casual() {
@@ -138,6 +142,38 @@ public final class Peril {
       return Component.translatable("message.megamountain.report.danger", Names.character(m), grade(m), dangers(m));
    }
 
+   /**
+    * How blind a climber on an ice cap is. There is nothing on the ice to see by: falling snow takes everything, blown
+    * snow most of it, and now and then flat light under high cloud wipes out the horizon in fair weather too.
+    */
+   private static float whiteout(ServerPlayer p, Mountain m) {
+      if (m == null || m.archetype != Mountain.A_ICECAP || p.getY() <= (double)(250 + m.snowOffset)) {
+         return 0.0F;
+      } else {
+         ServerLevel level = p.serverLevel();
+         long time = level.getGameTime();
+         Weather w = Weather.at(m, time);
+         boolean flat = Noise.unit(Noise.hash(m.seed + 779L, (int)(time / 2400L), 9)) < 0.3;
+         float v = w == Weather.BLIZZARD ? 1.0F : (w == Weather.SNOW ? 0.85F : (w == Weather.WIND ? (flat ? 0.6F : 0.3F) : (flat ? 0.5F : 0.0F)));
+         return v * (casual() ? 0.5F : 1.0F) * (level.canSeeSky(p.blockPosition().above()) ? 1.0F : 0.2F);
+      }
+   }
+
+   /** Client: how far the whiteout has closed in round the local player, 0 to 1. */
+   public static float whiteout() {
+      return white;
+   }
+
+   /** Client, every tick: the murk closes in and lifts over a few seconds. */
+   public static void easeWhiteout(boolean on) {
+      white += ((on ? whiteGoal : 0.0F) - white) * 0.03F;
+   }
+
+   public static void clearWhiteout() {
+      whiteGoal = 0.0F;
+      white = 0.0F;
+   }
+
    static Mountain nearest(CommandSourceStack src, int kind) {
       ServerLevel level = src.getServer().overworld();
       return Mountains.nearestOf(
@@ -162,7 +198,7 @@ public final class Peril {
    }
 
    static void guide(CommandSourceStack src) {
-      for (String line : new String[]{"guide.megamountain.kinds", "guide.megamountain.grades"}) {
+      for (String line : new String[]{"guide.megamountain.kinds", "guide.megamountain.icecap", "guide.megamountain.grades"}) {
          src.sendSuccess(() -> Component.literal("- ").append(Component.translatable(line)).withStyle(ChatFormatting.GRAY), false);
       }
    }
@@ -176,6 +212,16 @@ public final class Peril {
          s.rock = rock;
          s.ice = ice;
          PacketDistributor.sendToPlayer(p, new Peril.Sync(rock, ice));
+      }
+
+      float white = whiteout(p, m);
+      if (white != s.white) {
+         if (white >= 0.5F && s.white < 0.5F) {
+            p.displayClientMessage(Component.translatable("message.megamountain.flat_light").withStyle(ChatFormatting.RED), true);
+         }
+
+         s.white = white;
+         PacketDistributor.sendToPlayer(p, new Peril.Whiteout(white));
       }
 
       if (m != null) {
@@ -293,6 +339,8 @@ public final class Peril {
       boolean met;
       float rock = (float)ROCK;
       float ice = (float)ICE;
+      /** Below nothing, so that a player who has just come in is always told. */
+      float white = -1.0F;
       int gas;
       int cooldown;
       double x;
@@ -309,6 +357,19 @@ public final class Peril {
 
       @Override
       public Type<Peril.Sync> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: how thick the whiteout is where the player stands on an ice cap, and nothing anywhere else. */
+   public static record Whiteout(float level) implements CustomPacketPayload {
+      public static final Type<Peril.Whiteout> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("megamountain", "whiteout"));
+      public static final StreamCodec<RegistryFriendlyByteBuf, Peril.Whiteout> CODEC = StreamCodec.of(
+         (buf, p) -> buf.writeFloat(p.level()), buf -> new Peril.Whiteout(buf.readFloat())
+      );
+
+      @Override
+      public Type<Peril.Whiteout> type() {
          return TYPE;
       }
    }
