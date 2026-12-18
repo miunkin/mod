@@ -336,6 +336,7 @@ public final class Falls {
    static void start(ServerPlayer p, Falls.Fall f, double dx, double dz, float speed, String message) {
       f.sliding = 60;
       f.age = 0;
+      Logbook.count(p, "falls");
       f.arrest = false;
       f.speed = speed;
       p.setForcedPose(Pose.SWIMMING);
@@ -435,6 +436,7 @@ public final class Falls {
 
       f.hurt[part] = Math.min(900.0F, f.hurt[part] > 0.0F ? Math.max(f.hurt[part], seconds) + 60.0F : seconds);
       p.displayClientMessage(Component.translatable(INJURED[part]).withStyle(ChatFormatting.RED), false);
+      Logbook.count(p, "injuries");
       if (part == HEAD) {
          p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 160, 0, false, false, false));
       }
@@ -446,6 +448,7 @@ public final class Falls {
    static void hardCatch(ServerPlayer p, float speed) {
       if (speed > 1.2F) {
          Falls.Fall f = of(p);
+         Logbook.count(p, "falls");
          float harm = Config.harm();
          boolean helmet = ModItems.isHelmet(p.getItemBySlot(EquipmentSlot.HEAD));
          injure(p, f, p.getRandom().nextInt(3) == 0 ? LEG : ARM, (speed - 1.1F) * 0.5F * harm, 120.0F + speed * 60.0F);
@@ -742,6 +745,7 @@ public final class Falls {
       float hit = (dist - 3.0F) * mult;
       float harm = Config.harm();
       if (hit >= 4.0F) {
+         Logbook.count(p, "falls");
          injure(p, f, LEG, (hit - 3.0F) * 0.09F * harm, 240.0F + hit * 20.0F);
          injure(p, f, ARM, (hit - 4.0F) * 0.05F * harm, 180.0F + hit * 15.0F);
          injure(p, f, HEAD, (hit - 5.0F) * 0.07F * harm * (helmet ? 0.3F : 1.0F), 90.0F + hit * 8.0F);

@@ -51,7 +51,8 @@ public final class Load {
             Map.entry(ModItems.TENT.get(), 4.0F),
             Map.entry(ModItems.SNOW_SHOVEL.get(), 0.8F),
             Map.entry(ModItems.FIXED_ROPE.get(), 0.5F),
-            Map.entry(ModItems.HIKING_BACKPACK.get(), 1.5F)
+            Map.entry(ModItems.HIKING_BACKPACK.get(), 1.5F),
+            Map.entry(ModItems.EXPEDITION_LOG.get(), 0.3F)
          );
       }
 

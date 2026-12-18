@@ -48,6 +48,7 @@ public final class ClientSetup {
    }
 
    public static void init(IEventBus bus) {
+      megamountain.Logbook.opener = LogScreen::open;
       bus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) -> {
          for (ClientSetup.Gear g : GEAR) {
             e.registerLayerDefinition(g.layer, g.definition);
