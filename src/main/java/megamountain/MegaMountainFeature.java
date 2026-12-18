@@ -1094,6 +1094,18 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
                Component.translatable("sign.megamountain.kit.2"),
                Component.translatable("sign.megamountain.kit.3")
             );
+            // And a second one across the camp for a partner: nobody should have to climb alone or half-equipped.
+            tent(level, cp, k, 6, 0, 1, Blocks.CYAN_WOOL.defaultBlockState(), null, KIT_LOOT, random);
+            textSign(
+               level,
+               cp,
+               k.x() + 5,
+               k.y() + 1,
+               k.z() + 2,
+               Component.translatable("sign.megamountain.kit2.1"),
+               Component.translatable("sign.megamountain.kit2.2"),
+               Component.translatable("sign.megamountain.kit2.3")
+            );
             at(level, cp, k, 3, 1, -4, Blocks.CAMPFIRE.defaultBlockState());
             at(level, cp, k, 5, 1, -4, Blocks.SPRUCE_LOG.defaultBlockState());
             BlockState radio = modBlock("radio", Direction.EAST);
@@ -1107,7 +1119,7 @@ public class MegaMountainFeature extends Feature<NoneFeatureConfiguration> {
             }
 
             prayerFlags(level, cp, k, -8);
-            post(level, cp, k, 7, 1, 2, LANTERN);
+            post(level, cp, k, 5, -2, 2, LANTERN);
             sign(level, cp, m, k, 1, -1);
             // What the mountain is like, for whoever walks in without having asked.
             List<String> dangers = m.peril.dangers();

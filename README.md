@@ -40,10 +40,37 @@ Brown holds with a cracked bar are loose and break off under load, so do not res
 Rope and clip it to Pitons as you go (right-click a Piton, or place one): a fall is caught when the rope comes
 tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
 
+## Climbing with a partner
+
+- **Rope up**: use a Climbing Rope on another climber to tie in together (again to untie). With nothing clipped,
+  the rope runs straight between you: whoever falls, slides or goes into a crevasse is held by the other for as
+  long as that one has their feet on the ground or a hand on the rock. The one hanging hauls up with Jump (faster
+  than on a piton) or is pulled up as the partner walks back. One rope is enough for the pair.
+- **Brace** by sneaking. A braced partner holds a hard fall without being dragged after it, gives a leg up to
+  whoever jumps beside them (a little over two blocks instead of one and a quarter), takes most of the hurt out of
+  a landing they are standing under, and stops a friend who slides past within reach.
+- **Lend a hand**: with an empty hand, use on a partner below you (up to 4.5 blocks) to pull them up to your
+  ledge, on one who is sliding to grab them, and on an injured one to see to the injury, which then mends in
+  three fifths of the time. An injured leg slows a climber far less with a partner at their shoulder.
+
+Helping costs the helper stamina; an exhausted climber cannot help.
+
 ## Commands
 
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
+
+## What changed in 1.14.0
+
+- **Partners**: roping up together, bracing, a leg up, spotting, grabbing a sliding friend, pulling a partner up
+  and first aid, as described under "Climbing with a partner". Two new advancements, and a page in the field
+  guide.
+- **A second kit tent**: Base Camp has a fifth, cyan tent across from the light blue one, with the same full set
+  of equipment for a partner. Like the first, it is only in Base Camps generated from this version on.
+- **Items redrawn**: every inventory icon is drawn afresh at 32x32 (`tools/icons.py`), and the held models of
+  the Ice Axe, Piton, Snow Shovel, Thermos, Oxygen Canister, Altimeter, Radio, Stove and Tent have textures at
+  twice the texel density with every face worked separately (`tools/detail.py`).
+- Both sides need this version: the network protocol changed.
 
 ## What changed in 1.13.2
 

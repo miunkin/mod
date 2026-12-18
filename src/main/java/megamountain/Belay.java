@@ -93,9 +93,35 @@ public final class Belay {
       PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Belay(p.getId(), hasRope(p) ? chain(p) : List.of()));
    }
 
-   public static boolean hasRope(Player p) {
+   public static boolean ownsRope(Player p) {
       // Not Inventory.contains: a rope that has held a fall is damaged and would not match a new one.
       return p.getInventory().hasAnyMatching(stack -> stack.is(ModItems.CLIMBING_ROPE.get()));
+   }
+
+   /** Whether the climber is on a rope: their own, or the one their partner tied them into. */
+   public static boolean hasRope(Player p) {
+      if (ownsRope(p)) {
+         return true;
+      }
+
+      return p instanceof ServerPlayer sp && Team.mate(sp) != null && ownsRope(Team.mate(sp));
+   }
+
+   /** A fall held takes some life out of the rope. */
+   private static boolean wear(ServerPlayer p, int amount) {
+      for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+         ItemStack stack = p.getInventory().getItem(i);
+         if (stack.is(ModItems.CLIMBING_ROPE.get())) {
+            stack.setDamageValue(stack.getDamageValue() + amount);
+            if (stack.getDamageValue() >= stack.getMaxDamage()) {
+               stack.shrink(1);
+            }
+
+            return true;
+         }
+      }
+
+      return false;
    }
 
    private static boolean holds(Level level, BlockPos pos) {
@@ -162,7 +188,9 @@ public final class Belay {
 
       List<BlockPos> chain = chain(p);
       MountainEvents.State s = MountainEvents.stateOf(p);
-      if (chain.isEmpty() || waist(p).distanceTo(point(chain.get(0))) > ROPE + 6.0) {
+      // With nothing clipped the rope runs straight to the partner, who holds the fall if they are braced for it.
+      ServerPlayer belayer = chain.isEmpty() ? Team.belayer(p) : null;
+      if (chain.isEmpty() ? belayer == null : waist(p).distanceTo(point(chain.get(0))) > ROPE + 6.0) {
          return;
       }
 
@@ -175,17 +203,8 @@ public final class Belay {
       }
 
       ServerLevel level = p.serverLevel();
-      BlockPos top = chain.get(0);
-      for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
-         ItemStack stack = p.getInventory().getItem(i);
-         if (stack.is(ModItems.CLIMBING_ROPE.get())) {
-            stack.setDamageValue(stack.getDamageValue() + (speed > 1.3F ? 2 : 1));
-            if (stack.getDamageValue() >= stack.getMaxDamage()) {
-               stack.shrink(1);
-            }
-
-            break;
-         }
+      if (!wear(p, speed > 1.3F ? 2 : 1) && Team.mate(p) != null) {
+         wear(Team.mate(p), speed > 1.3F ? 2 : 1);
       }
 
       MountainEvents.spend(p, 8.0F + 12.0F * speed);
@@ -197,6 +216,13 @@ public final class Belay {
          Falls.hardCatch(p, speed);
       }
 
+      if (belayer != null) {
+         level.playSound(null, p.blockPosition(), ModSounds.ROPE_CATCH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+         Team.held(belayer, p, speed);
+         return;
+      }
+
+      BlockPos top = chain.get(0);
       double pull = weakness(level, top) * Mth.clamp(speed, 0.5, 1.6);
       if (pull > 0.0 && p.getRandom().nextDouble() < pull) {
          BlockState st = level.getBlockState(top);
@@ -225,9 +251,8 @@ public final class Belay {
    public static boolean local(Player p, boolean jump) {
       List<BlockPos> chain = ClientState.belay.get(p.getId());
       if (chain == null || chain.isEmpty()) {
-         ClientState.hung = false;
          ClientState.ropeTop = null;
-         return false;
+         return partner(p, jump);
       }
 
       BlockPos top = chain.get(0);
@@ -243,14 +268,7 @@ public final class Belay {
 
       ClientState.ropeTop = top;
       // A roped climber sliding down a slope is stopped by the rope like one falling off a wall.
-      boolean secure = p.onGround() && !ClientState.sliding
-         || Climbing.hands(p) > 0
-         || p.isInWater()
-         || p.getAbilities().flying
-         || p.isFallFlying()
-         || p.isPassenger()
-         || p.isSpectator()
-         || MountainEvents.onRope(p);
+      boolean secure = secure(p);
       if (secure || changed && !ripped) {
          ClientState.ropeLen = w.distanceTo(a) + SLACK;
          ClientState.hung = false;
@@ -263,6 +281,45 @@ public final class Belay {
          return false;
       }
 
+      return taut(p, a, w, jump, 0.05);
+   }
+
+   private static boolean secure(Player p) {
+      return p.onGround() && !ClientState.sliding
+         || Climbing.hands(p) > 0
+         || p.isInWater()
+         || p.getAbilities().flying
+         || p.isFallFlying()
+         || p.isPassenger()
+         || p.isSpectator()
+         || MountainEvents.onRope(p);
+   }
+
+   /**
+    * Client: nothing clipped, but tied to a partner. The rope runs straight to them and they are the anchor for as long
+    * as they have their feet on the ground or their hands on the rock; hauling up is quicker with them taking in.
+    */
+   private static boolean partner(Player p, boolean jump) {
+      Integer id = ClientState.team.get(p.getId());
+      if (id == null || !(p.level().getEntity(id) instanceof Player mate) || !mate.isAlive()) {
+         ClientState.hung = false;
+         return false;
+      }
+
+      Vec3 a = waist(mate);
+      Vec3 w = waist(p);
+      boolean braced = mate.onGround() || Climbing.hands(mate) > 0;
+      if (secure(p) || !braced) {
+         ClientState.ropeLen = w.distanceTo(a) + SLACK;
+         ClientState.hung = false;
+         return false;
+      }
+
+      return ClientState.ropeLen <= ROPE && taut(p, a, w, jump, 0.09);
+   }
+
+   /** Stops the climber where the rope from {@code a} comes tight; sneak pays it out, jump takes it in. */
+   private static boolean taut(Player p, Vec3 a, Vec3 w, boolean jump, double haul) {
       Vec3 v = p.getDeltaMovement();
       Vec3 next = w.add(v);
       if (next.distanceTo(a) <= ClientState.ropeLen) {
@@ -283,7 +340,7 @@ public final class Belay {
       if (p.isShiftKeyDown()) {
          ClientState.ropeLen = Math.min(ROPE, ClientState.ropeLen + 0.14);
       } else if (jump) {
-         ClientState.ropeLen = Math.max(1.2, ClientState.ropeLen - 0.05);
+         ClientState.ropeLen = Math.max(1.2, ClientState.ropeLen - haul);
       }
 
       Vec3 to = a.add(dir.scale(ClientState.ropeLen)).subtract(w);

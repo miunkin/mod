@@ -108,6 +108,8 @@ public final class Falls {
       int air;
       /** Seconds each injury still needs to heal. */
       final float[] hurt = new float[3];
+      /** Injuries a partner has already seen to, one bit each. */
+      int aided;
       int sent = -1;
    }
 
@@ -119,6 +121,8 @@ public final class Falls {
          for (int i = 0; i < 3; i++) {
             f.hurt[i] = t.getFloat(SAVED[i]);
          }
+
+         f.aided = t.getInt("aided");
 
          f.x = f.secX = p.getX();
          f.z = f.secZ = p.getZ();
@@ -396,6 +400,41 @@ public final class Falls {
       PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Slide(p.getId(), false, 0.0F, 0.0F));
    }
 
+   /** A partner has hold of the sliding climber. */
+   static void stopSlide(ServerPlayer p) {
+      Falls.Fall f = of(p);
+      if (f.sliding > 0) {
+         end(p, f);
+      }
+   }
+
+   /**
+    * First aid from a partner: a splint, a sling, a bandage. Each injury can be seen to once and then needs two
+    * fifths less time to mend.
+    *
+    * @return whether there was anything to do
+    */
+   static boolean tend(ServerPlayer p) {
+      Falls.Fall f = of(p);
+      boolean any = false;
+
+      for (int i = 0; i < 3; i++) {
+         if (f.hurt[i] > 0.0F && (f.aided & 1 << i) == 0) {
+            f.hurt[i] *= 0.6F;
+            f.aided |= 1 << i;
+            any = true;
+         }
+      }
+
+      if (any) {
+         MountainEvents.saved(p).putInt("aided", f.aided);
+         f.sent = -1;
+         apply(p, f);
+      }
+
+      return any;
+   }
+
    static boolean sliding(Player p) {
       return p instanceof ServerPlayer sp && of(sp).sliding > 0;
    }
@@ -506,7 +545,8 @@ public final class Falls {
    /** Makes the injuries felt, and tells the client and the save file about them. */
    private static void apply(ServerPlayer p, Falls.Fall f) {
       boolean leg = f.hurt[LEG] > 0.0F;
-      modify(p, Attributes.MOVEMENT_SPEED, leg ? -0.2 : 0.0);
+      // With a shoulder to lean on a bad leg is half the trouble.
+      modify(p, Attributes.MOVEMENT_SPEED, leg ? (Team.supported(p) ? -0.08 : -0.2) : 0.0);
       // Still enough to get up a block, or an injured climber could not get down the mountain.
       modify(p, Attributes.JUMP_STRENGTH, leg ? -0.06 : 0.0);
       int sig = Mth.ceil(f.hurt[LEG]) * 961 + Mth.ceil(f.hurt[ARM]) * 31 + Mth.ceil(f.hurt[HEAD]);
@@ -565,6 +605,8 @@ public final class Falls {
             if (f.hurt[i] > 0.0F) {
                f.hurt[i] = Math.max(0.0F, f.hurt[i] - rate);
                if (f.hurt[i] <= 0.0F) {
+                  f.aided &= ~(1 << i);
+                  MountainEvents.saved(p).putInt("aided", f.aided);
                   p.displayClientMessage(Component.translatable(HEALED[i]).withStyle(ChatFormatting.GREEN), false);
                }
             }

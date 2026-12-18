@@ -68,7 +68,7 @@ public class MountainEvents {
    private static final String[] COMPASS = new String[]{"compass.megamountain.north", "compass.megamountain.north_east", "compass.megamountain.east", "compass.megamountain.south_east", "compass.megamountain.south", "compass.megamountain.south_west", "compass.megamountain.west", "compass.megamountain.north_west"};
    private static final WeakHashMap<ServerPlayer, MountainEvents.State> states = new WeakHashMap<>();
    public static final String[] RISK = new String[]{"risk.megamountain.low", "risk.megamountain.considerable", "risk.megamountain.high"};
-   private static final String[] GUIDE = new String[]{"guide.megamountain.1", "guide.megamountain.2", "guide.megamountain.3", "guide.megamountain.4", "guide.megamountain.5", "guide.megamountain.6", "guide.megamountain.7", "guide.megamountain.8", "guide.megamountain.9", "guide.megamountain.10", "guide.megamountain.log"};
+   private static final String[] GUIDE = new String[]{"guide.megamountain.1", "guide.megamountain.2", "guide.megamountain.3", "guide.megamountain.4", "guide.megamountain.5", "guide.megamountain.6", "guide.megamountain.7", "guide.megamountain.8", "guide.megamountain.9", "guide.megamountain.10", "guide.megamountain.log", "guide.megamountain.team"};
 
    private static Component duration(long seconds) {
       return Component.translatable("message.megamountain.duration", seconds / 60L, seconds % 60L);
@@ -381,6 +381,7 @@ public class MountainEvents {
          MountainEvents.State s = state(player);
          climb(player, s);
          Belay.tick(player, s);
+         Team.tick(player, s);
          Load.tick(player, s);
          Falls.tick(player, s);
          this.stamina(player, s);
@@ -1440,6 +1441,7 @@ public class MountainEvents {
       /** Ticks the rope is still known to be holding the climber. */
       int hung;
       int sentBelay;
+      int sentTeam = -1;
       /** Kilograms carried, the comfortable load, and how far over it the climber is (0 to 1). */
       float carried;
       float limit = Load.LIMIT;

@@ -30,6 +30,8 @@ public final class ClientState {
    /** The pieces each roped climber in view is clipped to, the top one first, by entity id. */
    public static final java.util.Map<Integer, java.util.List<net.minecraft.core.BlockPos>> belay = new java.util.concurrent.ConcurrentHashMap<>();
    /** The local rope: the piece it runs to, how much is out, and whether the climber hangs on it. */
+   /** Roped pairs: entity id to the entity id of the partner. */
+   public static final java.util.Map<Integer, Integer> team = new java.util.concurrent.ConcurrentHashMap<>();
    public static net.minecraft.core.BlockPos ropeTop;
    public static double ropeLen;
    public static boolean hung;
@@ -101,6 +103,20 @@ public final class ClientState {
       } else {
          packs.remove(p.entity());
       }
+   }
+
+   public static void apply(Net.Team p) {
+      if (p.partner() < 0) {
+         team.remove(p.entity());
+      } else {
+         team.put(p.entity(), p.partner());
+      }
+   }
+
+   public static void apply(Net.Lifted p) {
+      Climbing.releaseAll();
+      hung = false;
+      sliding = false;
    }
 
    public static void apply(Net.Belay p) {
@@ -202,6 +218,7 @@ public final class ClientState {
       climbMode = 0;
       remote.clear();
       belay.clear();
+      team.clear();
       broken.clear();
       packs.clear();
       load = 0.0F;

@@ -241,9 +241,18 @@ public final class ClimbView {
       }
    }
 
+   private static BufferBuilder begin() {
+      RenderSystem.disableBlend();
+      RenderSystem.enableDepthTest();
+      RenderSystem.depthMask(true);
+      RenderSystem.disableCull();
+      RenderSystem.setShader(GameRenderer::getPositionColorShader);
+      return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+   }
+
    /** The climbing rope of every roped climber in view: from the harness up to the top piece and down through the rest. */
    private static void ropes(Minecraft mc, Vec3 cam, float partial) {
-      if (ClientState.belay.isEmpty()) {
+      if (ClientState.belay.isEmpty() && ClientState.team.isEmpty()) {
          return;
       }
 
@@ -260,12 +269,7 @@ public final class ClimbView {
             double straight = from.distanceTo(top);
             if (straight <= megamountain.Belay.ROPE + 6.0) {
                if (buf == null) {
-                  RenderSystem.disableBlend();
-                  RenderSystem.enableDepthTest();
-                  RenderSystem.depthMask(true);
-                  RenderSystem.disableCull();
-                  RenderSystem.setShader(GameRenderer::getPositionColorShader);
-                  buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                  buf = begin();
                }
 
                boolean taut = climber == mc.player ? ClientState.hung : !climber.onGround() && ClientState.remote.get(e.getKey()) == null;
@@ -274,6 +278,33 @@ public final class ClimbView {
                for (int i = 1; i < chain.size(); i++) {
                   strand(buf, m, mc.level, megamountain.Belay.point(chain.get(i - 1)), megamountain.Belay.point(chain.get(i)), 0.06);
                }
+            }
+         }
+      }
+
+      // The rope between two climbers tied together: from the last piece the leader clipped, or straight from one to the other.
+      for (java.util.Map.Entry<Integer, Integer> e : ClientState.team.entrySet()) {
+         if (e.getKey() < e.getValue()
+            && mc.level.getEntity(e.getKey()) instanceof Player one
+            && mc.level.getEntity(e.getValue()) instanceof Player two) {
+            List<BlockPos> lead = ClientState.belay.get(one.getId());
+            Player second = two;
+            if (lead == null || lead.isEmpty()) {
+               lead = ClientState.belay.get(two.getId());
+               second = one;
+            }
+
+            boolean clipped = lead != null && !lead.isEmpty();
+            Vec3 from = clipped ? megamountain.Belay.point(lead.get(lead.size() - 1)) : one.getPosition(partial).add(0.0, 0.85, 0.0);
+            Vec3 to = second.getPosition(partial).add(0.0, 0.85, 0.0);
+            double straight = from.distanceTo(to);
+            if (straight <= megamountain.Belay.ROPE + 6.0) {
+               if (buf == null) {
+                  buf = begin();
+               }
+
+               boolean taut = !clipped && ((one == mc.player || two == mc.player) && ClientState.hung || !one.onGround() || !two.onGround());
+               strand(buf, m, mc.level, from, to, taut ? 0.0 : Math.min(0.6, straight * 0.12));
             }
          }
       }

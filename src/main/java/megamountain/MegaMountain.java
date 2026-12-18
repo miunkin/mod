@@ -34,6 +34,7 @@ public class MegaMountain {
       container.registerConfig(Type.COMMON, Config.SPEC);
       NeoForge.EVENT_BUS.register(new MountainEvents());
       NeoForge.EVENT_BUS.register(new Falls());
+      NeoForge.EVENT_BUS.register(new Team());
       NeoForge.EVENT_BUS.register(new Logbook());
    }
 }

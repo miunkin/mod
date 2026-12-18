@@ -17,7 +17,7 @@ public final class Net {
    }
 
    public static void register(RegisterPayloadHandlersEvent event) {
-      PayloadRegistrar r = event.registrar("7");
+      PayloadRegistrar r = event.registrar("8");
       r.playToClient(Net.MountainSync.TYPE, Net.MountainSync.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Vitals.TYPE, Net.Vitals.CODEC, (payload, ctx) -> ClientState.apply(payload));
       r.playToClient(Net.Cue.TYPE, Net.Cue.CODEC, (payload, ctx) -> ClientState.apply(payload));
@@ -30,6 +30,8 @@ public final class Net {
       r.playToClient(Net.Slide.TYPE, Net.Slide.CODEC, (payload, ctx) -> ClientState.apply(payload, ctx.player()));
       r.playToServer(Net.SlideReport.TYPE, Net.SlideReport.CODEC, (payload, ctx) -> Falls.report(ctx.player(), payload));
       r.playToClient(Net.Injuries.TYPE, Net.Injuries.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.Team.TYPE, Net.Team.CODEC, (payload, ctx) -> ClientState.apply(payload));
+      r.playToClient(Net.Lifted.TYPE, Net.Lifted.CODEC, (payload, ctx) -> ClientState.apply(payload));
    }
 
    /** Client to server: what one arm now holds, or null for a hand taken off the wall. */
@@ -71,6 +73,31 @@ public final class Net {
 
       @Override
       public Type<Net.Belay> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: who a climber is tied to, as an entity id, or -1 for nobody. */
+   public static record Team(int entity, int partner) implements CustomPacketPayload {
+      public static final Type<Net.Team> TYPE = Net.key("team");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Team> CODEC = StreamCodec.of((buf, p) -> {
+         buf.writeVarInt(p.entity);
+         buf.writeVarInt(p.partner);
+      }, buf -> new Net.Team(buf.readVarInt(), buf.readVarInt()));
+
+      @Override
+      public Type<Net.Team> type() {
+         return TYPE;
+      }
+   }
+
+   /** Server to client: a partner has pulled the climber up, so they let go of the wall. */
+   public static record Lifted() implements CustomPacketPayload {
+      public static final Type<Net.Lifted> TYPE = Net.key("lifted");
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Lifted> CODEC = StreamCodec.unit(new Net.Lifted());
+
+      @Override
+      public Type<Net.Lifted> type() {
          return TYPE;
       }
    }
