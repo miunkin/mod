@@ -45,6 +45,14 @@ tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
 
+## What changed in 1.13.1
+
+- **Slips give warning**: nobody falls out of the blue any more. Where the footing is bad you are told so
+  ("Treacherous footing"), and the first lost step is only a skid with a warning. Stop or sneak and nothing
+  happens; only a second lost step within five seconds is the fall. Careless walking on bad ground still
+  ends in a slide, but a small risk is now many times less likely to turn into one.
+- Sliding over rock and scree and hitting something at speed hurt about a third less.
+
 ## What changed in 1.13.0
 
 - **Ice cap**: a new kind of mountain, a sheet of ice some 4000 blocks across and only 350 to 500 high, with a

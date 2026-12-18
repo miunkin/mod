@@ -67,7 +67,7 @@ public final class Falls {
    /** Deceleration per tick of a pick dug in at a standstill, and of heels and hands without one. */
    private static final double[] BITE = new double[]{0.03, 0.045, 0.045, 0.02, 0.008, 0.03};
    private static final double[] HEELS = new double[]{0.0, 0.004, 0.01, 0.004, 0.0, 0.004};
-   private static final float[] ABRASION = new float[]{1.0F, 0.3F, 0.0F, 3.0F, 4.0F, 2.0F};
+   private static final float[] ABRASION = new float[]{1.0F, 0.3F, 0.0F, 2.0F, 2.5F, 1.5F};
    private static final float[] LANDING = new float[]{1.0F, 0.6F, 0.35F, 0.9F, 1.2F, 1.0F};
    private static final String[] SAVED = new String[]{"hurt_leg", "hurt_arm", "hurt_head"};
    private static final String[] INJURED = new String[]{"message.megamountain.injury_leg", "message.megamountain.injury_arm", "message.megamountain.injury_head"};
@@ -100,6 +100,10 @@ public final class Falls {
       int scrapeAt;
       /** Seconds before the climber can slip again. */
       int safe;
+      /** Seconds a lost step is still fresh: the next one inside it is the fall. */
+      int wobble;
+      /** Seconds before the climber is told again that the footing is bad. */
+      int told;
       /** Ticks off the ground in the last second: jumping and dropping down. */
       int air;
       /** Seconds each injury still needs to heal. */
@@ -351,6 +355,26 @@ public final class Falls {
       return f.safe > 0 || f.sliding > 0;
    }
 
+   /**
+    * Nobody falls out of the blue: the first lost step is a skid that can be answered by stopping or placing the
+    * feet, and only another one soon after is the fall.
+    *
+    * @return true when this was the warning
+    */
+   static boolean warn(ServerPlayer p) {
+      Falls.Fall f = of(p);
+      if (f.wobble > 0) {
+         f.wobble = 0;
+         return false;
+      }
+
+      f.wobble = 5;
+      f.told = 20;
+      p.playNotifySound(SoundEvents.GRAVEL_STEP, SoundSource.PLAYERS, 1.0F, 0.5F);
+      p.displayClientMessage(Component.translatable("message.megamountain.footing_warn").withStyle(ChatFormatting.GOLD), true);
+      return true;
+   }
+
    /** A slip from another cause: starts a sliding fall where the ground will carry one. */
    static boolean trip(ServerPlayer p, String message) {
       Falls.Fall f = of(p);
@@ -410,7 +434,7 @@ public final class Falls {
                   injure(p, f, HEAD, (lost - 0.45F) * 0.8F * harm * (helmet ? 0.3F : 1.0F), 80.0F + lost * 80.0F);
                }
 
-               hurt(p, (lost - 0.15F) * 14.0F * harm * (helmet ? 0.8F : 1.0F));
+               hurt(p, (lost - 0.15F) * 10.0F * harm * (helmet ? 0.8F : 1.0F));
             }
             break;
          case ARRESTED:
@@ -522,6 +546,14 @@ public final class Falls {
       f.secZ = p.getZ();
       if (f.safe > 0) {
          f.safe--;
+      }
+
+      if (f.wobble > 0) {
+         f.wobble--;
+      }
+
+      if (f.told > 0) {
+         f.told--;
       }
 
       if (!on()) {
@@ -696,7 +728,12 @@ public final class Falls {
       chance *= !s.exposed ? 1.0 : (s.weather == Weather.BLIZZARD ? 2.0 : (s.weather == Weather.WIND ? 1.4 : 1.0));
       chance *= f.hurt[LEG] > 0.0F ? 2.0 : 1.0;
       chance = Math.min(0.6, chance * Config.hazard());
-      if (p.getRandom().nextDouble() >= chance) {
+      if (chance >= 0.02 && f.told == 0) {
+         f.told = 20;
+         p.displayClientMessage(Component.translatable("message.megamountain.footing_poor").withStyle(ChatFormatting.YELLOW), true);
+      }
+
+      if (p.getRandom().nextDouble() >= chance || warn(p)) {
          return;
       }
 

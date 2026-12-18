@@ -217,6 +217,8 @@
   "message.megamountain.slip_ice": "Du rutschst auf blankem Eis aus - Steigeisen würden greifen",
   "message.megamountain.slip_snow": "Deine Füße rutschen im steilen Schnee weg - Steigeisen oder ein Pickel würden halten",
   "message.megamountain.slip_fall": "Du verlierst den Halt!",
+  "message.megamountain.footing_poor": "Tückischer Untergrund - schleiche, um sicher zu treten",
+  "message.megamountain.footing_warn": "Deine Füße rutschen! Bleib stehen oder schleiche",
   "message.megamountain.slip_scree": "Das Geröll rutscht unter deinen Stiefeln weg!",
   "message.megamountain.slip_wet": "Deine Stiefel rutschen auf dem nassen Fels ab!",
   "message.megamountain.fall_tumble": "Du landest im Hang und stürzt weiter!",

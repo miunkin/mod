@@ -217,6 +217,8 @@
   "message.megamountain.slip_ice": "Resbalas en hielo vivo - los crampones morderían",
   "message.megamountain.slip_snow": "Se te van los pies en la nieve empinada - unos crampones o un piolet te sujetarían",
   "message.megamountain.slip_fall": "¡Pierdes pie!",
+  "message.megamountain.footing_poor": "Terreno traicionero - agáchate para pisar con cuidado",
+  "message.megamountain.footing_warn": "¡Te resbalan los pies! Detente o agáchate",
   "message.megamountain.slip_scree": "¡La pedrera se desliza bajo tus botas!",
   "message.megamountain.slip_wet": "¡Tus botas patinan en la roca mojada!",
   "message.megamountain.fall_tumble": "¡Caes en la pendiente y sigues cayendo!",

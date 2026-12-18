@@ -217,6 +217,8 @@
   "message.megamountain.slip_ice": "You slip on bare ice - crampons would bite",
   "message.megamountain.slip_snow": "Your feet go on the steep snow - crampons or an axe would hold",
   "message.megamountain.slip_fall": "You lose your footing!",
+  "message.megamountain.footing_poor": "Treacherous footing - sneak to place your feet",
+  "message.megamountain.footing_warn": "Your feet skid! Stop, or sneak",
   "message.megamountain.slip_scree": "The scree rolls away under your boots!",
   "message.megamountain.slip_wet": "Your boots skate off the wet rock!",
   "message.megamountain.fall_tumble": "You land on the slope and keep falling!",

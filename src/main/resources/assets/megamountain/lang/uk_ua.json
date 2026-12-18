@@ -217,6 +217,8 @@
   "message.megamountain.slip_ice": "Ви ковзаєте по голому льоду — тут допомогли б кішки",
   "message.megamountain.slip_snow": "Ноги з'їжджають на крутому снігу — втримали б кішки або льодоруб",
   "message.megamountain.slip_fall": "Ви втрачаєте опору!",
+  "message.megamountain.footing_poor": "Ненадійна опора — крадіться, щоб ставити ноги надійно",
+  "message.megamountain.footing_warn": "Ноги ковзають! Зупиніться або крадіться",
   "message.megamountain.slip_scree": "Осип іде з-під черевиків!",
   "message.megamountain.slip_wet": "Черевики зриваються з мокрої скелі!",
   "message.megamountain.fall_tumble": "Ви падаєте на схил і летите далі!",

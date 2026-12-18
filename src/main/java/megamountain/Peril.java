@@ -293,7 +293,7 @@ public final class Peril {
          m.column(feet.getX(), feet.getZ() - 3, c);
          gz -= c.top;
          double g = Math.hypot(gx, gz);
-         if (g / 6.0 >= 0.5 && !Falls.tripped(p) && r.nextInt((MountainEvents.holdsAxe(p) ? 14 : 6) * (casual() ? 2 : 1)) == 0) {
+         if (g / 6.0 >= 0.5 && !Falls.tripped(p) && r.nextInt((MountainEvents.holdsAxe(p) ? 14 : 6) * (casual() ? 2 : 1)) == 0 && !Falls.warn(p)) {
             p.playNotifySound(SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.0F, 0.7F);
             // Where the cone is steep enough the climber goes down with the scree.
             if (!Falls.trip(p, "message.megamountain.slip_ash")) {

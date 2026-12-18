@@ -217,6 +217,8 @@
   "message.megamountain.slip_ice": "Vous glissez sur la glace vive - des crampons mordraient",
   "message.megamountain.slip_snow": "Vos pieds dérapent sur la neige raide - des crampons ou un piolet tiendraient",
   "message.megamountain.slip_fall": "Vous perdez pied !",
+  "message.megamountain.footing_poor": "Terrain traître - accroupissez-vous pour assurer vos pas",
+  "message.megamountain.footing_warn": "Vos pieds dérapent ! Arrêtez-vous ou accroupissez-vous",
   "message.megamountain.slip_scree": "L'éboulis se dérobe sous vos chaussures !",
   "message.megamountain.slip_wet": "Vos chaussures dérapent sur le rocher mouillé !",
   "message.megamountain.fall_tumble": "Vous atterrissez dans la pente et la chute continue !",
