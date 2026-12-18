@@ -45,6 +45,30 @@ tight below the last piece. Sneak lowers you on the rope and Jump hauls you up.
 `/megamountain locate` finds the nearest mountain and `/megamountain guide` prints the field guide. Further
 subcommands teleport to the camps and set the mountain weather and difficulty.
 
+## What changed in 1.13.0
+
+- **Ice cap**: a new kind of mountain, a sheet of ice some 4000 blocks across and only 350 to 500 high, with a
+  nearly flat summit plateau, a few rock nunataks and outlet glaciers that break into icefalls at the edge. It
+  is a walk, and the danger is not steepness. About one ice column in nine is a crevasse and most are hidden
+  under snow lids; the route crosses 55 to 115 of them with ladders fixed only below Camp I, and is marked by
+  a single wand every 150 blocks. In snowfall sight drops to about 9 blocks, in a blizzard to about 5, and
+  flat light comes without any storm. It is the coldest and stormiest kind, usually graded Severe.
+  `/megamountain locate icecap` finds one. The older "Ice dome" kind is now called "Glacier dome".
+- **Rock spire approach**: the tower now stands in a glacier cirque behind a rock rim. The way in is an icefall
+  of 75 to 120 blocks with ice walls, seracs and falling ice, above a glacier tongue between moraines, and a
+  bergschrund rings the foot of the wall. Base Camp and Camp I are below the icefall, Camp II on the ice.
+- **Expedition Log**: a new item (book, feather and string; one lies in every Base Camp chest) that keeps your
+  record. Each entry has the mountain's kind, height and danger grade, the day, the time from Base Camp to the
+  summit and back, whether you breathed oxygen or used fixed ropes, the company, difficulty, summit weather,
+  falls and injuries, and whether it was a first ascent. An ascent is complete only when you are back at Base
+  Camp; retreats from above Camp I and deaths on the mountain are entered too. A summit is announced to the
+  server with its grade, time and style.
+- `/megamountain log` and `/megamountain log <player>` print a record, and `/megamountain records` the server's
+  first ascents and fastest times. Two advancements: a complete ascent without oxygen, and one of an Extreme
+  mountain.
+- Existing worlds: about one mountain in eleven becomes an ice cap and every spire changes outside its tower.
+  Chunks generated before this version keep their old shape.
+
 ## What changed in 1.12.0
 
 - **Falls**: a slip on steep ground is no longer a shove. You go down and slide along the fall line, faster on
